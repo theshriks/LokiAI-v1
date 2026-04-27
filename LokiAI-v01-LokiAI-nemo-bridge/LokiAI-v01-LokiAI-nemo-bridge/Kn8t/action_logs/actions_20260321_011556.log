@@ -1,0 +1,6 @@
+Action Log - Started at 2026-03-21T01:15:56.104540
+================================================================================
+{"timestamp": "2026-03-21T01:15:56.105546", "action_type": "user_input", "details": {"input": "Show me the current directory"}}
+{"timestamp": "2026-03-21T01:15:56.105546", "action_type": "tool_call", "details": {"tool": "readFile", "params": {"path": "test.txt"}, "result": {"size": 1024}, "error": null, "success": true}}
+{"timestamp": "2026-03-21T01:15:56.105546", "action_type": "agent_response", "details": {"response": "The directory contains: file1.txt, file2.txt"}}
+{"timestamp": "2026-03-21T01:15:56.106544", "action_type": "error", "details": {"error": "File not found", "context": {"file": "config.json"}}}

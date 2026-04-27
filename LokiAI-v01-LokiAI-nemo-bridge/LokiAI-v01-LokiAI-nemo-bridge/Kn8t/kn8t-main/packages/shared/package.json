@@ -1,0 +1,13 @@
+{
+    "name": "@flowengine/shared",
+    "version": "0.0.1",
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "scripts": {
+        "build": "tsc",
+        "lint": "eslint . --ext ts,tsx"
+    },
+    "devDependencies": {
+        "typescript": "^5.1.3"
+    }
+}

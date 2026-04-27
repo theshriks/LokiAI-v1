@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: nemo-backend
+    ports:
+      - "8000:8000"
+    volumes:
+      # Mount application code for development
+      - .:/app
+      # Mount checkpoint directory
+      - ./checkpoints:/checkpoints
+      # Mount logs directory
+      - ./logs:/logs
+      # Mount .env file if it exists
+      - ./.env:/app/.env
+    environment:
+      - CHECKPOINT_DIR=/checkpoints
+      - LOG_DIR=/logs
+      - PYTHONUNBUFFERED=1
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import requests; requests.get('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
+networks:
+  default:
+    name: nemo-network

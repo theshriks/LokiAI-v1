@@ -1,0 +1,15 @@
+Console Log - Session: 449c91b9
+Started: 2026-03-21T00:59:24.437798
+================================================================================
+[2026-03-21 00:59:24] [SYSTEM] System Event: session_start - {"session_id": "449c91b9", "start_time": "2026-03-21T00:59:24.437798", "log_dir": "action_logs"}
+[2026-03-21 00:59:24] [SYSTEM] System Event: demo_start - {"demo": "action_monitoring"}
+[2026-03-21 00:59:24] [INFO] User Input: Show me the current directory...
+[2026-03-21 00:59:24] [INFO] Agent Response: The current directory contains: file1.txt, file2.txt, folder/...
+[2026-03-21 00:59:24] [INFO] Tool Call: readFile
+[2026-03-21 00:59:24] [INFO] Tool Call: executeCommand
+[2026-03-21 00:59:24] [ERROR] ERROR: File not found
+[2026-03-21 00:59:24] [INFO] User Input: What's the weather like?...
+[2026-03-21 00:59:24] [INFO] Agent Response: I'm an AI assistant and I don't have access to real-time weather data....
+[2026-03-21 00:59:24] [SYSTEM] System Event: demo_complete - {"status": "success", "actions_logged": 5}
+[2026-03-21 00:59:24] [SYSTEM] System Event: session_end - {"duration": 0.510396}
+[2026-03-21 00:59:24] [INFO] Session ended

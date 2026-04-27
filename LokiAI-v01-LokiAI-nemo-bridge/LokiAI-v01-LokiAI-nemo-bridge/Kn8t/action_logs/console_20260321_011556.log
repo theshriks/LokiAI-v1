@@ -1,0 +1,6 @@
+Console Log - Started at 2026-03-21T01:15:56.104540
+================================================================================
+[2026-03-21T01:15:56.105546] user_input: {"input": "Show me the current directory"}
+[2026-03-21T01:15:56.105546] tool_call: {"tool": "readFile", "params": {"path": "test.txt"}, "result": {"size": 1024}, "error": null, "success": true}
+[2026-03-21T01:15:56.105546] agent_response: {"response": "The directory contains: file1.txt, file2.txt"}
+[2026-03-21T01:15:56.106544] error: {"error": "File not found", "context": {"file": "config.json"}}

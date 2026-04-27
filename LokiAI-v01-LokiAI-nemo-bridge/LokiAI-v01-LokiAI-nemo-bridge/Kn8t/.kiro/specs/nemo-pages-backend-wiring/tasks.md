@@ -1,0 +1,138 @@
+# Implementation Plan
+
+- [x] 1. Write bug condition exploration test
+  - **Property 1: Bug Condition** - Backend API Integration Missing Across Four Pages
+  - **CRITICAL**: This test MUST FAIL on unfixed code - failure confirms the bug exists
+  - **DO NOT attempt to fix the test or the code when it fails**
+  - **NOTE**: This test encodes the expected behavior - it will validate the fix when it passes after implementation
+  - **GOAL**: Surface counterexamples that demonstrate the bug exists
+  - **Scoped PBT Approach**: For deterministic bugs, scope the property to the concrete failing case(s) to ensure reproducibility
+  - Test implementation details from Bug Condition in design
+  - The test assertions should match the Expected Behavior Properties from design
+  - Run test on UNFIXED code
+  - **EXPECTED OUTCOME**: Test FAILS (this is correct - it proves the bug exists)
+  - Document counterexamples found to understand root cause
+  - Mark task complete when test is written, run, and failure is documented
+  - Test cases to implement:
+    - Fine-Tune page load: Assert GET /api/training/runs is called (will fail - no API call made)
+    - Launch Training button: Assert POST /api/training/start is called with correct payload (will fail - handler not wired)
+    - WebSocket connection: Assert ws://localhost:8000/ws/training/{runId}/logs is established (will fail - incorrect URL)
+    - Inference page load: Assert POST /api/sys tem/list-models is called (will fail - no API call made)
+    - Checkpoints page load: Assert GET /api/checkpoints is called (will fail - no useEffect hook)
+    - Delete checkpoint button: Assert DELETE /api/checkpoints/{id} is called (will fail - handler not wired)
+    - Settings page load: Assert GET /api/settings is called (will fail - no useEffect hook)
+    - Settings field blur: Assert PATCH /api/settings is called (will fail - handler not wired)
+    - Verify API key button: Assert POST /api/settings/verify-api-key is called (will fail - handler not wired)
+  - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.10, 1.11_
+
+- [x] 2. Write preservation property tests (BEFORE implementing fix)
+  - **Property 2: Preservation** - Existing UI Behavior Unchanged
+  - **IMPORTANT**: Follow observation-first methodology
+  - Observe behavior on UNFIXED code for non-buggy inputs
+  - Write property-based tests capturing observed behavior patterns from Preservation Requirements
+  - Property-based testing generates many test cases for stronger guarantees
+  - Run tests on UNFIXED code
+  - **EXPECTED OUTCOME**: Tests PASS (this confirms baseline behavior to preserve)
+  - Mark task complete when tests are written, run, and passing on unfixed code
+  - Test cases to implement:
+    - Form validation preservation: Verify Zod schema validation works for all form fields (Fine-Tune page)
+    - Manifest validation preservation: Verify validateManifest API continues to work
+    - Status indicator preservation: Verify training run status colors display correctly (green/red/yellow)
+    - Drag-and-drop preservation: Verify file drag-and-drop works on Inference page
+    - Inference panel preservation: Verify ASR/TTS panels support file selection, transcription, synthesis
+    - Grid layout preservation: Verify checkpoint grid layout renders with file type badges
+    - Compare mode preservation: Verify checkpoint compare mode allows selecting 2 checkpoints
+    - Toggle switch preservation: Verify toggle switches work on Settings page
+    - Password field preservation: Verify API keys display as password fields
+    - Toast notification preservation: Verify error toasts display correctly
+    - Routing preservation: Verify page navigation maintains existing routing structure
+  - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 3.10, 3.11_
+
+- [x] 3. Fix backend wiring for all four pages
+
+  - [x] 3.1 Fix Fine-Tune page backend integration
+    - Add useEffect hook to call fetchRuns() on component mount
+    - Verify handleSubmit calls startRun() with correct payload structure: {job_id: uuid(), model_name, dataset_path, output_dir: "/checkpoints/" + run_name, hyperparams: {learning_rate, max_steps: 1000, batch_size, num_gpus}}
+    - Fix WebSocket URL in trainingApi.createLogStream(): change from `${WS_URL}/api/training/ws/training/${runId}/logs` to `${WS_URL}/ws/training/${runId}/logs`
+    - Verify openLogStream() is called when viewing logs
+    - Ensure Training Runs table displays real status from backend: {job_id, status: "queued"|"running"|"completed"|"failed", step, total_steps, current_loss, elapsed_seconds}
+    - _Bug_Condition: isBugCondition(input) where input.page = 'FineTune' AND (noAPICallMade OR incorrectEndpointUsed OR placeholderDataDisplayed)_
+    - _Expected_Behavior: Pages make correct backend API calls, receive responses, update state, display real data (Property 1 from design)_
+    - _Preservation: Form validation, manifest validation, status indicators, UI interactions remain unchanged (Property 2 from design)_
+    - _Requirements: 1.1, 1.2, 1.3, 2.1, 2.2, 2.3, 3.1, 3.2, 3.3_
+
+  - [x] 3.2 Fix Inference page backend integration
+    - Create new API function inferenceApi.listModels() that calls POST /api/system/list-models
+    - Update useModels hook to call fetchLoadedModels() on mount
+    - Update warning display logic: show "No models found — download from Checkpoints page" only when API returns empty list
+    - Verify asrModels and ttsModels dropdowns are populated from loadedModels array
+    - Add error handling for API failures
+    - _Bug_Condition: isBugCondition(input) where input.page = 'Inference' AND noAPICallMade_
+    - _Expected_Behavior: Inference page calls POST /api/system/list-models and displays dropdown to select ASR/TTS models (Property 1 from design)_
+    - _Preservation: Drag-and-drop, file selection, transcription, synthesis, result display remain unchanged (Property 2 from design)_
+    - _Requirements: 1.4, 2.4, 3.4, 3.5_
+
+  - [x] 3.3 Fix Checkpoints page backend integration
+    - Add useEffect hook to call loadCheckpoints() on component mount (loadCheckpoints already exists)
+    - Verify handleDelete() calls deleteCheckpoint() API and shows confirmation dialog
+    - Verify handleDownload() calls downloadFromNGC() API with NGC model ID
+    - Verify handleCompare() calls compareCheckpoints() API
+    - Ensure checkpoint list displays with shape: {success: true, data: [{name, path, size_bytes, modified_at}]}
+    - _Bug_Condition: isBugCondition(input) where input.page = 'Checkpoints' AND noAPICallMade_
+    - _Expected_Behavior: Checkpoints page calls GET /api/checkpoints, DELETE /api/checkpoints/{id}, POST /api/checkpoints/download (Property 1 from design)_
+    - _Preservation: Grid layout, file type badges, compare mode, formatted file sizes remain unchanged (Property 2 from design)_
+    - _Requirements: 1.5, 1.6, 1.7, 2.5, 2.6, 2.7, 3.6, 3.7_
+
+  - [x] 3.4 Fix Settings page backend integration
+    - Add useEffect hook to call loadSettings() on component mount (loadSettings already exists)
+    - Verify onBlur handlers call handleUpdateSetting() which calls updateSetting() API with {key, value}
+    - Verify verify button onClick handlers call handleVerifyApiKey() which calls verifyApiKey() API with {service, api_key}
+    - Verify path field onBlur handlers call handleValidatePath() which calls validatePath() API with {path}
+    - Ensure form fields are populated from GET /api/settings response
+    - Display validation results with color-coded messages
+    - _Bug_Condition: isBugCondition(input) where input.page = 'Settings' AND noAPICallMade_
+    - _Expected_Behavior: Settings page calls GET /api/settings, PATCH /api/settings, POST /api/settings/verify-api-key, POST /api/settings/validate-path (Property 1 from design)_
+    - _Preservation: Password fields, toggle switches, number inputs, loading states remain unchanged (Property 2 from design)_
+    - _Requirements: 1.8, 1.9, 1.10, 1.11, 2.8, 2.9, 2.10, 2.11, 3.8, 3.9_
+
+  - [x] 3.5 Verify bug condition exploration test now passes
+    - **Property 1: Expected Behavior** - Backend API Integration Working Across Four Pages
+    - **IMPORTANT**: Re-run the SAME test from task 1 - do NOT write a new test
+    - The test from task 1 encodes the expected behavior
+    - When this test passes, it confirms the expected behavior is satisfied
+    - Run bug condition exploration test from step 1
+    - **EXPECTED OUTCOME**: Test PASSES (confirms bug is fixed)
+    - Verify all 9 test cases now pass:
+      - Fine-Tune page load calls GET /api/training/runs
+      - Launch Training button calls POST /api/training/start
+      - WebSocket connects to ws://localhost:8000/ws/training/{runId}/logs
+      - Inference page load calls POST /api/system/list-models
+      - Checkpoints page load calls GET /api/checkpoints
+      - Delete checkpoint button calls DELETE /api/checkpoints/{id}
+      - Settings page load calls GET /api/settings
+      - Settings field blur calls PATCH /api/settings
+      - Verify API key button calls POST /api/settings/verify-api-key
+    - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, 2.10, 2.11_
+
+  - [x] 3.6 Verify preservation tests still pass
+    - **Property 2: Preservation** - Existing UI Behavior Unchanged
+    - **IMPORTANT**: Re-run the SAME tests from task 2 - do NOT write new tests
+    - Run preservation property tests from step 2
+    - **EXPECTED OUTCOME**: Tests PASS (confirms no regressions)
+    - Confirm all tests still pass after fix (no regressions)
+    - Verify all 11 preservation test cases still pass:
+      - Form validation works for all form fields
+      - Manifest validation API continues to work
+      - Training run status colors display correctly
+      - File drag-and-drop works on Inference page
+      - ASR/TTS panels support file selection, transcription, synthesis
+      - Checkpoint grid layout renders with file type badges
+      - Compare mode allows selecting 2 checkpoints
+      - Toggle switches work on Settings page
+      - API keys display as password fields
+      - Error toasts display correctly
+      - Page navigation maintains existing routing structure
+    - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 3.10, 3.11_
+
+- [x] 4. Checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.

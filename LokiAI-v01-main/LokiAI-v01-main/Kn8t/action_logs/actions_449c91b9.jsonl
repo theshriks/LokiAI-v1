@@ -1,0 +1,11 @@
+{"timestamp": "2026-03-21T00:59:24.439798", "action_type": "system_event", "data": {"event": "session_start", "details": {"session_id": "449c91b9", "start_time": "2026-03-21T00:59:24.437798", "log_dir": "action_logs"}}, "session_id": "449c91b9"}
+{"timestamp": "2026-03-21T00:59:24.441303", "action_type": "system_event", "data": {"event": "demo_start", "details": {"demo": "action_monitoring"}}, "session_id": "449c91b9"}
+{"timestamp": "2026-03-21T00:59:24.441303", "action_type": "user_input", "data": {"input": "Show me the current directory"}, "session_id": "449c91b9"}
+{"timestamp": "2026-03-21T00:59:24.943672", "action_type": "agent_response", "data": {"response": "The current directory contains: file1.txt, file2.txt, folder/"}, "session_id": "449c91b9"}
+{"timestamp": "2026-03-21T00:59:24.944668", "action_type": "tool_call", "data": {"tool": "readFile", "params": {"path": "/path/to/file.txt"}, "result": {"content": "File content", "size": 1024}, "error": null, "duration": null}, "session_id": "449c91b9"}
+{"timestamp": "2026-03-21T00:59:24.944668", "action_type": "tool_call", "data": {"tool": "executeCommand", "params": {"command": "ls -la"}, "result": {"output": "total 0\ndrwxr-xr-x  3 user  staff  96 Jan 1 12:00 .\n-rw-r--r--  1 user  staff   0 Jan 1 12:00 file1.txt"}, "error": null, "duration": null}, "session_id": "449c91b9"}
+{"timestamp": "2026-03-21T00:59:24.945665", "action_type": "error", "data": {"error": "File not found", "context": {"file": "missing.txt", "operation": "read"}, "timestamp": "2026-03-21T00:59:24.945665"}, "session_id": "449c91b9"}
+{"timestamp": "2026-03-21T00:59:24.945665", "action_type": "user_input", "data": {"input": "What's the weather like?"}, "session_id": "449c91b9"}
+{"timestamp": "2026-03-21T00:59:24.946681", "action_type": "agent_response", "data": {"response": "I'm an AI assistant and I don't have access to real-time weather data."}, "session_id": "449c91b9"}
+{"timestamp": "2026-03-21T00:59:24.947190", "action_type": "system_event", "data": {"event": "demo_complete", "details": {"status": "success", "actions_logged": 5}}, "session_id": "449c91b9"}
+{"timestamp": "2026-03-21T00:59:24.948194", "action_type": "system_event", "data": {"event": "session_end", "details": {"duration": 0.510396}}, "session_id": "449c91b9"}

@@ -1,0 +1,1451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>NVIDIA NeMo — Developer Hub</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500;600;700;800&family=Barlow+Condensed:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --g:#76b900; --g2:#8fd400; --gdk:#3d5e00; --gdim:rgba(118,185,0,.14); --gglow:rgba(118,185,0,.09);
+  --bg:#0a0a0a; --bg1:#0f0f0f; --bg2:#141414; --bg3:#1a1a1a; --bg4:#202020;
+  --border:rgba(255,255,255,.07); --borderg:rgba(118,185,0,.22);
+  --text:#e8e8e8; --t2:#999; --t3:#555; --t4:#333;
+  --red:#e05252; --yellow:#e8a020; --blue:#4fa3e0; --cyan:#00d4e0;
+  --r:6px; --rsm:4px;
+}
+html{scroll-behavior:smooth}
+body{font-family:'Barlow',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg1)}
+::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:#2a2a2a}
+
+/* ══ SHARED BUTTONS ══ */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 18px;font-family:'Barlow',sans-serif;font-size:13px;font-weight:600;letter-spacing:.02em;border-radius:var(--rsm);cursor:pointer;border:1px solid transparent;transition:all .17s;white-space:nowrap;user-select:none}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--g);color:#000;border-color:var(--g)}
+.btn-primary:hover{background:var(--g2);box-shadow:0 0 18px rgba(118,185,0,.35)}
+.btn-secondary{background:transparent;color:var(--text);border-color:var(--border)}
+.btn-secondary:hover{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.18);color:#fff}
+.btn-danger{background:transparent;color:var(--red);border-color:rgba(224,82,82,.3)}
+.btn-danger:hover{background:rgba(224,82,82,.08);border-color:var(--red)}
+.btn-ghost{background:transparent;color:var(--t2);border-color:transparent;padding:7px 12px}
+.btn-ghost:hover{color:var(--text);background:rgba(255,255,255,.05)}
+.btn-sm{padding:5px 13px;font-size:12px}
+.btn-xs{padding:3px 10px;font-size:11px}
+.btn-icon{width:32px;height:32px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:var(--rsm);background:transparent;border:1px solid var(--border);color:var(--t2);cursor:pointer;transition:all .17s}
+.btn-icon:hover{border-color:rgba(255,255,255,.2);color:var(--text);background:rgba(255,255,255,.04)}
+.btn-icon:active{transform:scale(.94)}
+
+/* ══ TOAST ══ */
+#toast{position:fixed;bottom:24px;right:24px;z-index:9999;display:flex;align-items:center;gap:10px;padding:12px 18px;background:var(--bg3);border:1px solid var(--borderg);border-radius:var(--r);font-size:13px;font-weight:500;color:var(--text);transform:translateY(60px);opacity:0;transition:all .3s cubic-bezier(.34,1.56,.64,1);pointer-events:none;max-width:320px}
+#toast.show{transform:translateY(0);opacity:1}
+#toast .t-dot{width:7px;height:7px;border-radius:50%;background:var(--g);flex-shrink:0;box-shadow:0 0 8px var(--g)}
+
+/* ══ MODAL ══ */
+.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:5000;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s;backdrop-filter:blur(4px)}
+.modal-backdrop.open{opacity:1;pointer-events:all}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);width:520px;max-width:92vw;max-height:88vh;overflow:hidden;display:flex;flex-direction:column;transform:translateY(16px) scale(.98);transition:transform .25s ease;box-shadow:0 24px 80px rgba(0,0,0,.6)}
+.modal-backdrop.open .modal{transform:none}
+.modal-head{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid var(--border);background:var(--bg3)}
+.modal-title{font-family:'Barlow Condensed',sans-serif;font-size:17px;font-weight:700;color:#fff;letter-spacing:.5px}
+.modal-body{padding:22px;overflow-y:auto;flex:1}
+.modal-foot{display:flex;gap:10px;justify-content:flex-end;padding:16px 22px;border-top:1px solid var(--border);background:var(--bg3)}
+
+/* ══ FORM ELEMENTS ══ */
+.form-group{margin-bottom:18px}
+.form-label{display:block;font-size:12px;font-weight:600;color:var(--t2);letter-spacing:.5px;text-transform:uppercase;margin-bottom:7px}
+.form-input{width:100%;padding:9px 13px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--rsm);color:var(--text);font-family:'Barlow',sans-serif;font-size:13px;outline:none;transition:border-color .17s}
+.form-input:focus{border-color:var(--borderg)}
+.form-input::placeholder{color:var(--t4)}
+.form-select{width:100%;padding:9px 13px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--rsm);color:var(--text);font-family:'Barlow',sans-serif;font-size:13px;outline:none;cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23666' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+.form-select:focus{border-color:var(--borderg)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form-hint{font-size:11px;color:var(--t3);margin-top:5px}
+.form-range{width:100%;accent-color:var(--g);height:4px;cursor:pointer}
+.form-range-row{display:flex;align-items:center;gap:12px}
+.form-range-val{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--g);min-width:36px;text-align:right}
+.toggle{position:relative;width:40px;height:22px;flex-shrink:0}
+.toggle input{opacity:0;width:0;height:0;position:absolute}
+.toggle-slider{position:absolute;inset:0;background:var(--bg4);border-radius:11px;cursor:pointer;transition:background .2s;border:1px solid var(--border)}
+.toggle input:checked+.toggle-slider{background:var(--g);border-color:var(--g)}
+.toggle-slider::before{content:'';position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;left:2px;top:2px;transition:transform .2s}
+.toggle input:checked+.toggle-slider::before{transform:translateX(18px)}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)}
+.toggle-row:last-child{border-bottom:none}
+.toggle-label{font-size:13px;font-weight:500;color:var(--text)}
+.toggle-desc{font-size:11px;color:var(--t3);margin-top:2px}
+
+/* ══ LANDING PAGE ══ */
+#page-landing{position:relative;min-height:100vh;overflow-x:hidden}
+.lnav{position:fixed;top:0;left:0;right:0;height:58px;background:rgba(10,10,10,.94);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 32px;gap:0;z-index:300;backdrop-filter:blur(20px)}
+.lnav-logo{display:flex;align-items:center;gap:10px;margin-right:36px}
+.logo-box{width:30px;height:30px;background:var(--g);border-radius:4px;display:flex;align-items:center;justify-content:center}
+.logo-box svg{width:16px;height:16px;fill:#000}
+.logo-text{font-family:'Barlow Condensed',sans-serif;font-size:16px;font-weight:800;color:#fff;letter-spacing:2.5px;text-transform:uppercase}
+.lnav-links{display:flex;gap:2px}
+.lnav-link{padding:6px 14px;font-size:13px;font-weight:500;color:var(--t2);background:transparent;border:none;border-radius:var(--rsm);cursor:pointer;transition:all .15s}
+.lnav-link:hover{color:#fff;background:rgba(255,255,255,.06)}
+.lnav-link.active{color:var(--g)}
+.lnav-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.search-wrap{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:var(--rsm);padding:6px 12px;width:200px;cursor:text;transition:border-color .17s}
+.search-wrap:focus-within{border-color:var(--borderg)}
+.search-wrap input{background:none;border:none;outline:none;color:var(--t2);font-size:13px;font-family:'Barlow',sans-serif;width:100%}
+.search-wrap input::placeholder{color:var(--t3)}
+
+/* Hero */
+.hero{padding-top:60px;min-height:520px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;position:relative;overflow:hidden}
+.hero-bg{position:absolute;inset:0;background:radial-gradient(ellipse 80% 55% at 50% 35%,rgba(118,185,0,.09) 0%,transparent 65%)}
+.hero-bg::before{content:'';position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.022) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.022) 1px,transparent 1px);background-size:56px 56px}
+.hero-badge{display:inline-flex;align-items:center;gap:8px;padding:5px 14px;background:rgba(118,185,0,.1);border:1px solid rgba(118,185,0,.28);border-radius:100px;font-size:11px;font-weight:700;color:var(--g);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:24px;position:relative;z-index:1;animation:fadeUp .5s ease both}
+.pulse-dot{width:6px;height:6px;border-radius:50%;background:var(--g);box-shadow:0 0 6px var(--g);animation:pdot 2s ease-in-out infinite}
+@keyframes pdot{0%,100%{opacity:1}50%{opacity:.4}}
+.hero h1{font-family:'Barlow Condensed',sans-serif;font-size:clamp(40px,6vw,68px);font-weight:800;line-height:1.04;color:#fff;position:relative;z-index:1;animation:fadeUp .5s .08s ease both}
+.hero h1 span{color:var(--g);text-shadow:0 0 32px rgba(118,185,0,.4)}
+.hero-sub{font-size:16px;font-weight:400;color:var(--t2);max-width:520px;line-height:1.65;margin:18px auto 32px;position:relative;z-index:1;animation:fadeUp .5s .15s ease both}
+.hero-cta{display:flex;gap:12px;position:relative;z-index:1;animation:fadeUp .5s .22s ease both}
+.hero-stats{display:flex;width:100%;border-top:1px solid var(--border);border-bottom:1px solid var(--border);margin-top:60px;position:relative;z-index:1;animation:fadeUp .5s .3s ease both}
+.hero-stat{flex:1;padding:18px 0;text-align:center;border-right:1px solid var(--border);transition:background .2s;cursor:default}
+.hero-stat:last-child{border-right:none}
+.hero-stat:hover{background:rgba(118,185,0,.04)}
+.hs-val{font-family:'Barlow Condensed',sans-serif;font-size:26px;font-weight:700;color:var(--g);line-height:1}
+.hs-label{font-size:11px;font-weight:600;color:var(--t3);margin-top:4px;letter-spacing:.5px;text-transform:uppercase}
+
+/* GPU Cards */
+.l-section{padding:64px 40px;max-width:1260px;margin:0 auto}
+.l-section-hdr{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:36px}
+.eyebrow{font-size:11px;font-weight:700;color:var(--g);letter-spacing:2.5px;text-transform:uppercase;margin-bottom:8px}
+.sec-title{font-family:'Barlow Condensed',sans-serif;font-size:30px;font-weight:700;color:#fff;letter-spacing:-.2px}
+.sec-title span{color:var(--g)}
+.sec-desc{font-size:14px;color:var(--t2);margin-top:8px;line-height:1.6;max-width:460px}
+.view-all-link{font-size:13px;font-weight:600;color:var(--g);cursor:pointer;display:flex;align-items:center;gap:5px;white-space:nowrap;transition:gap .2s}
+.view-all-link:hover{gap:9px}
+.l-divider{height:1px;background:var(--border);margin:0 40px}
+
+.gpu-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.gpu-card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:22px;cursor:pointer;transition:all .22s;position:relative;overflow:hidden}
+.gpu-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--g),transparent);opacity:0;transition:opacity .22s}
+.gpu-card:hover{border-color:var(--borderg);transform:translateY(-3px);box-shadow:0 12px 36px rgba(0,0,0,.45)}
+.gpu-card:hover::before{opacity:1}
+.gpu-arch{display:inline-block;padding:3px 9px;font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;border-radius:100px;margin-bottom:14px}
+.arch-blackwell{background:rgba(118,185,0,.12);color:var(--g);border:1px solid rgba(118,185,0,.28)}
+.arch-hopper{background:rgba(79,163,224,.1);color:#4fa3e0;border:1px solid rgba(79,163,224,.28)}
+.arch-lovelace{background:rgba(180,80,255,.1);color:#b450ff;border:1px solid rgba(180,80,255,.28)}
+.gpu-id{font-family:'Barlow Condensed',sans-serif;font-size:30px;font-weight:700;color:#fff;line-height:1}
+.gpu-name-text{font-size:13px;color:var(--t2);margin-top:3px;margin-bottom:14px}
+.gpu-vram{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--t3)}
+.gpu-vram strong{color:var(--g);font-size:13px}
+.gpu-foot{display:flex;align-items:center;justify-content:space-between;margin-top:18px;padding-top:14px;border-top:1px solid var(--border)}
+.gpu-foot span{font-size:12px;font-weight:600;color:var(--g)}
+
+/* Model Cards */
+.model-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.mc{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:20px;cursor:pointer;transition:all .22s;display:flex;flex-direction:column;gap:12px;position:relative}
+.mc:hover{border-color:var(--borderg);background:var(--bg3);transform:translateY(-2px);box-shadow:0 8px 28px rgba(0,0,0,.4)}
+.mc-top{display:flex;align-items:center;gap:12px}
+.mc-logo{width:40px;height:40px;border-radius:9px;background:var(--bg3);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.mc-org{font-size:10px;font-weight:700;color:var(--t3);letter-spacing:.5px;text-transform:uppercase}
+.mc-name{font-size:14px;font-weight:600;color:#fff;margin-top:2px;line-height:1.2}
+.mc-desc{font-size:13px;color:var(--t2);line-height:1.55;flex:1}
+.mc-tags{display:flex;flex-wrap:wrap;gap:5px}
+.mc-tag{padding:2px 9px;font-size:10px;font-weight:600;border-radius:100px;letter-spacing:.3px}
+.tg{background:rgba(118,185,0,.1);color:var(--g);border:1px solid rgba(118,185,0,.22)}
+.tb{background:rgba(79,163,224,.1);color:#4fa3e0;border:1px solid rgba(79,163,224,.22)}
+.tp{background:rgba(160,80,255,.1);color:#b480ff;border:1px solid rgba(160,80,255,.22)}
+.to{background:rgba(232,160,32,.1);color:#e8a020;border:1px solid rgba(232,160,32,.22)}
+.mc-foot{display:flex;align-items:center;justify-content:space-between;padding-top:12px;border-top:1px solid var(--border)}
+.mc-foot span{font-size:12px;font-weight:600;color:var(--g)}
+.mc-arrow{width:26px;height:26px;border-radius:50%;background:rgba(118,185,0,.1);border:1px solid rgba(118,185,0,.22);display:flex;align-items:center;justify-content:center;transition:all .18s}
+.mc:hover .mc-arrow{background:var(--g);border-color:var(--g)}
+.mc:hover .mc-arrow svg{stroke:#000}
+.mc-arrow svg{width:12px;height:12px;stroke:var(--g);fill:none}
+
+/* Filter tabs */
+.ftabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:24px}
+.ftab{padding:5px 15px;font-size:13px;font-weight:500;background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:100px;color:var(--t2);cursor:pointer;transition:all .17s}
+.ftab:hover{background:rgba(255,255,255,.07);color:#fff}
+.ftab.active{background:var(--gdim);border-color:var(--borderg);color:var(--g);font-weight:600}
+
+/* Blueprints */
+.bp-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.bp{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:24px;cursor:pointer;transition:all .22s;display:flex;gap:18px;position:relative;overflow:hidden}
+.bp::before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--g);opacity:0;transition:opacity .22s}
+.bp:hover{border-color:var(--borderg);background:var(--bg3)}
+.bp:hover::before{opacity:1}
+.bp-icon{width:48px;height:48px;border-radius:var(--rsm);background:var(--gdim);border:1px solid var(--borderg);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.bp-title{font-family:'Barlow Condensed',sans-serif;font-size:17px;font-weight:700;color:#fff;margin-bottom:7px}
+.bp-desc{font-size:13px;color:var(--t2);line-height:1.55;margin-bottom:12px}
+.bp-meta{display:flex;gap:14px;font-size:11px;font-weight:600;color:var(--t3)}
+
+/* Quick start */
+.qs-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}
+.code-box{background:#080808;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.code-hdr{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:rgba(255,255,255,.03);border-bottom:1px solid var(--border)}
+.code-dots{display:flex;gap:5px}
+.cd{width:10px;height:10px;border-radius:50%}
+.code-file{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--t3)}
+.code-body{padding:20px;font-family:'JetBrains Mono',monospace;font-size:12.5px;line-height:1.85;overflow-x:auto}
+.ck{color:#ff79c6}.cs{color:#f1fa8c}.cf{color:#8be9fd}.cc{color:var(--g)}.cm{color:#555}.cn{color:#bd93f9}
+.steps{display:flex;flex-direction:column;gap:14px}
+.step{display:flex;gap:14px;align-items:flex-start}
+.step-n{width:30px;height:30px;border-radius:50%;background:var(--gdim);border:1px solid var(--borderg);display:flex;align-items:center;justify-content:center;font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:700;color:var(--g);flex-shrink:0;margin-top:2px}
+.step-title{font-size:14px;font-weight:600;color:#fff;margin-bottom:4px}
+.step-desc{font-size:13px;color:var(--t2);line-height:1.55}
+
+/* CTA */
+.cta-box{background:linear-gradient(135deg,rgba(118,185,0,.1) 0%,transparent 55%);border:1px solid var(--borderg);border-radius:12px;padding:44px;display:flex;align-items:center;justify-content:space-between;gap:28px;position:relative;overflow:hidden;margin:0 40px 72px}
+.cta-box::after{content:'';position:absolute;right:-50px;top:-50px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(118,185,0,.1) 0%,transparent 70%)}
+.cta-title{font-family:'Barlow Condensed',sans-serif;font-size:32px;font-weight:700;color:#fff;line-height:1.1}
+.cta-sub{font-size:14px;color:var(--t2);margin-top:8px;max-width:440px;line-height:1.6}
+.lnav-footer{background:var(--bg1);border-top:1px solid var(--border);padding:28px 40px;display:flex;align-items:center;justify-content:space-between}
+.footer-links{display:flex;gap:20px}
+.fl{font-size:12px;color:var(--t3);cursor:pointer;transition:color .15s}
+.fl:hover{color:var(--t2)}
+
+/* ══ LAUNCH OVERLAY ══ */
+#overlay{position:fixed;inset:0;background:var(--bg);z-index:8000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;opacity:0;pointer-events:none;transition:opacity .3s}
+#overlay.on{opacity:1;pointer-events:all}
+.ov-logo{width:48px;height:48px;background:var(--g);border-radius:8px;display:flex;align-items:center;justify-content:center}
+.ov-logo svg{width:26px;height:26px;fill:none;stroke:#000;stroke-width:2.5;stroke-linecap:round}
+.ov-title{font-family:'Barlow Condensed',sans-serif;font-size:20px;font-weight:700;color:#fff;letter-spacing:2px}
+.ov-status{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--g);letter-spacing:.5px}
+.ov-track{width:220px;height:3px;background:rgba(255,255,255,.07);border-radius:3px;overflow:hidden;margin-top:4px}
+.ov-bar{height:100%;width:0%;background:var(--g);border-radius:3px;transition:width .35s ease}
+
+/* ══ DASHBOARD ══ */
+#page-dashboard{position:fixed;inset:0;z-index:7000;background:var(--bg);opacity:0;pointer-events:none;transition:opacity .35s;overflow-y:auto;overflow-x:hidden}
+#page-dashboard.on{opacity:1;pointer-events:all}
+
+.dnav{position:sticky;top:0;height:58px;background:rgba(10,10,10,.96);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 28px;gap:0;z-index:400;backdrop-filter:blur(16px)}
+.dnav-logo{display:flex;align-items:center;gap:10px;margin-right:32px;text-decoration:none}
+.dnav-logo-box{width:30px;height:30px;background:var(--g);border-radius:4px;display:flex;align-items:center;justify-content:center}
+.dnav-logo-box svg{width:16px;height:16px;fill:none;stroke:#000;stroke-width:2.5;stroke-linecap:round}
+.dnav-title{font-family:'Barlow',sans-serif;font-weight:800;font-size:16px;color:#fff;letter-spacing:.02em;line-height:1}
+.dnav-sub{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--g);letter-spacing:.12em;text-transform:uppercase;margin-top:2px}
+.dnav-div{width:1px;height:26px;background:var(--border);margin:0 20px}
+.dnav-links{display:flex;gap:2px}
+.dnav-link{padding:6px 13px;font-size:13px;font-weight:500;color:var(--t2);background:transparent;border:none;border-radius:var(--rsm);cursor:pointer;transition:all .15s}
+.dnav-link:hover{color:#fff;background:rgba(255,255,255,.06)}
+.dnav-link.active{color:#fff;background:rgba(255,255,255,.08)}
+.dnav-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--g);animation:livep 2s ease-out infinite}
+@keyframes livep{0%{box-shadow:0 0 0 0 rgba(118,185,0,.6)}70%{box-shadow:0 0 0 6px rgba(118,185,0,0)}100%{box-shadow:0 0 0 0 rgba(118,185,0,0)}}
+.dnav-badge{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--g);background:rgba(118,185,0,.08);border:1px solid rgba(118,185,0,.22);padding:3px 9px;border-radius:20px;letter-spacing:.05em}
+
+/* Dashboard layout */
+.d-shell{display:flex;min-height:calc(100vh - 58px)}
+.d-sidebar{width:220px;flex-shrink:0;background:var(--bg1);border-right:1px solid var(--border);padding:20px 0;position:sticky;top:58px;height:calc(100vh - 58px);overflow-y:auto}
+.d-sidebar::-webkit-scrollbar{width:3px}
+.d-sidebar::-webkit-scrollbar-thumb{background:var(--bg4)}
+.sg{margin-bottom:24px}
+.sg-head{font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:500;letter-spacing:.15em;text-transform:uppercase;color:var(--t4);padding:0 18px;margin-bottom:5px}
+.si{display:flex;align-items:center;justify-content:space-between;padding:7px 18px;font-size:13px;font-weight:500;color:var(--t2);cursor:pointer;border-left:2px solid transparent;transition:all .14s}
+.si:hover{color:#fff;background:rgba(255,255,255,.04);border-left-color:var(--t4)}
+.si.active{color:#fff;background:rgba(118,185,0,.07);border-left-color:var(--g)}
+.si-l{display:flex;align-items:center;gap:8px}
+.si-icon{width:15px;text-align:center;font-style:normal;font-size:11px;opacity:.6}
+.sc{font-family:'JetBrains Mono',monospace;font-size:10px;padding:1px 6px;border-radius:10px;background:var(--bg3);color:var(--t2)}
+.sc.g{background:rgba(118,185,0,.1);color:var(--g);border:1px solid rgba(118,185,0,.22)}
+
+.d-main{flex:1;padding:28px 32px 60px;min-width:0;overflow-x:hidden}
+
+/* Page views */
+.d-view{display:none}
+.d-view.active{display:block}
+
+/* Page header */
+.d-phdr{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:26px;padding-bottom:22px;border-bottom:1px solid var(--border)}
+.d-ptitle{font-family:'Barlow Condensed',sans-serif;font-size:24px;font-weight:700;color:#fff;letter-spacing:-.01em}
+.d-pdesc{font-size:13px;color:var(--t2);margin-top:4px;max-width:500px;line-height:1.6}
+.d-pactions{display:flex;gap:8px;align-items:center}
+.d-clock{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--t2);text-align:right;line-height:1.7;margin-bottom:8px}
+.d-clock-time{font-size:13px;color:#fff;font-weight:500}
+
+/* Notice */
+.d-notice{display:flex;align-items:flex-start;gap:12px;padding:12px 16px;background:rgba(232,160,32,.05);border:1px solid rgba(232,160,32,.18);border-radius:var(--r);margin-bottom:22px;font-size:13px;color:var(--t2);line-height:1.6}
+.d-notice strong{color:var(--yellow)}
+.d-notice a{color:var(--g);cursor:pointer;text-decoration:none}
+
+/* KPIs */
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.kpi{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:18px 20px;position:relative;overflow:hidden;transition:border-color .2s;cursor:default}
+.kpi::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--g);opacity:0;transition:opacity .2s}
+.kpi:hover{border-color:rgba(255,255,255,.12)}
+.kpi:hover::after{opacity:1}
+.kpi-label{font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--t2);margin-bottom:10px}
+.kpi-val{font-family:'Barlow Condensed',sans-serif;font-size:30px;font-weight:700;color:#fff;line-height:1;letter-spacing:-.02em}
+.kpi-unit{font-size:15px;font-weight:500;color:var(--t2);margin-left:2px}
+.kpi-sub{font-size:12px;margin-top:7px}
+.kpi-sub.up{color:var(--g)}.kpi-sub.down{color:var(--red)}.kpi-sub.neutral{color:var(--yellow)}
+
+/* Grids */
+.g21{display:grid;grid-template-columns:1fr 340px;gap:14px;margin-bottom:14px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:14px}
+
+/* Cards */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.card-hd{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--border);background:var(--bg3)}
+.card-title{font-family:'Barlow',sans-serif;font-size:12px;font-weight:700;color:#fff;letter-spacing:.06em;text-transform:uppercase}
+.card-actions{display:flex;gap:6px;align-items:center}
+.card-body{padding:20px}
+
+/* Tab buttons */
+.tab-btn{padding:3px 11px;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.04em;background:transparent;border:1px solid var(--border);color:var(--t2);border-radius:3px;cursor:pointer;transition:all .14s}
+.tab-btn:hover{color:#fff;border-color:rgba(255,255,255,.18)}
+.tab-btn.active{color:var(--g);border-color:var(--borderg);background:rgba(118,185,0,.08)}
+
+/* Chart */
+.chart-area{display:flex;align-items:flex-end;gap:5px;height:120px}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end}
+.bar-fill{width:100%;background:var(--gdk);border-radius:3px 3px 0 0;transition:height .6s cubic-bezier(.23,1,.32,1);cursor:pointer;border-top:2px solid var(--g)}
+.bar-fill:hover{background:var(--g);box-shadow:0 0 10px rgba(118,185,0,.3)}
+.chart-xlabels{display:flex;margin-top:9px}
+.chart-xlabel{font-family:'JetBrains Mono',monospace;font-size:8px;color:var(--t4);flex:1;text-align:center}
+
+/* Repo */
+.repo-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--border)}
+.repo-stat{background:var(--bg2);padding:16px 20px}
+.repo-val{font-family:'Barlow Condensed',sans-serif;font-size:26px;font-weight:700;color:#fff;line-height:1}
+.repo-key{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.1em;color:var(--t4);text-transform:uppercase;margin-top:4px}
+.repo-act-row{display:flex;justify-content:space-between;align-items:center;padding:9px 20px;border-top:1px solid var(--border);font-size:12px;color:var(--t2)}
+.repo-act-val{font-family:'JetBrains Mono',monospace;font-size:12px;color:#fff}
+.lang-bar{height:7px;border-radius:4px;overflow:hidden;display:flex;gap:1px;margin:16px 20px 0}
+.lang-seg{height:100%;border-radius:2px}
+.lang-legend{display:flex;gap:12px;flex-wrap:wrap;padding:8px 20px 16px}
+.ll{display:flex;align-items:center;gap:4px;font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--t2)}
+.ll-dot{width:7px;height:7px;border-radius:2px;flex-shrink:0}
+
+/* Models table */
+.model-list{display:flex;flex-direction:column}
+.model-row{display:grid;grid-template-columns:10px 1fr 56px 88px 70px 90px;align-items:center;gap:12px;padding:11px 20px;border-bottom:1px solid rgba(255,255,255,.04);transition:background .12s;cursor:pointer}
+.model-row:last-child{border-bottom:none}
+.model-row:hover{background:rgba(255,255,255,.025)}
+.mdot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.mdot.online{background:var(--g);box-shadow:0 0 6px rgba(118,185,0,.55);animation:livep 2s ease-out infinite}
+.mdot.standby{background:var(--yellow)}
+.mdot.offline{background:var(--bg4);border:1px solid var(--border)}
+.mname{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:500;color:#fff;letter-spacing:.02em}
+.mdesc{font-size:11px;color:var(--t2);margin-top:2px}
+.mtag{font-family:'JetBrains Mono',monospace;font-size:9px;padding:2px 7px;border-radius:3px;letter-spacing:.06em;text-align:center;font-weight:500;white-space:nowrap}
+.tag-asr{background:rgba(118,185,0,.1);color:var(--g);border:1px solid rgba(118,185,0,.2)}
+.tag-tts{background:rgba(79,163,224,.1);color:var(--blue);border:1px solid rgba(79,163,224,.2)}
+.tag-mm{background:rgba(232,160,32,.1);color:var(--yellow);border:1px solid rgba(232,160,32,.2)}
+.tag-dep{background:rgba(80,80,80,.12);color:var(--t2);border:1px solid rgba(80,80,80,.2)}
+.mmeter{height:3px;background:var(--bg4);border-radius:3px;overflow:hidden}
+.mmeter-fill{height:100%;background:var(--g);border-radius:3px;transition:width 1s ease}
+.mperf{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--t2);text-align:right;white-space:nowrap}
+.mact{padding:3px 10px;font-size:10px;font-family:'Barlow',sans-serif;font-weight:600;background:transparent;border:1px solid var(--border);border-radius:3px;color:var(--t2);cursor:pointer;transition:all .15s;white-space:nowrap}
+.mact:hover{border-color:var(--borderg);color:var(--g);background:rgba(118,185,0,.06)}
+.mact:active{transform:scale(.95)}
+
+/* GPU cards */
+.gpu-status-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:20px}
+.gpu-stat-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--rsm);padding:14px}
+.gsc-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.gsc-name{font-family:'Barlow',sans-serif;font-size:11px;font-weight:700;color:#fff;letter-spacing:.06em;text-transform:uppercase}
+.gsc-badge{font-family:'JetBrains Mono',monospace;font-size:8px;padding:2px 6px;border-radius:2px;background:rgba(118,185,0,.08);color:var(--g);border:1px solid rgba(118,185,0,.2);text-transform:uppercase;letter-spacing:.05em}
+.mrow{display:flex;align-items:center;gap:9px;margin-bottom:6px}
+.mrow:last-child{margin-bottom:0}
+.mkey{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--t4);letter-spacing:.06em;text-transform:uppercase;width:36px;flex-shrink:0}
+.mtrack{flex:1;height:4px;background:var(--bg4);border-radius:3px;overflow:hidden}
+.mfill{height:100%;border-radius:3px;transition:width 1.5s ease}
+.mfill.g{background:var(--g)}.mfill.y{background:var(--yellow)}.mfill.b{background:var(--blue)}
+.mval{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--t2);width:32px;text-align:right;flex-shrink:0}
+
+/* Table */
+.dtable{width:100%;border-collapse:collapse}
+.dtable th{font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--t4);text-align:left;padding:9px 20px;border-bottom:1px solid var(--border);background:var(--bg3)}
+.dtable td{padding:11px 20px;font-size:13px;color:var(--t2);border-bottom:1px solid rgba(255,255,255,.03);transition:background .12s;vertical-align:middle}
+.dtable tr:hover td{background:rgba(255,255,255,.02)}
+.sdot{display:inline-block;width:5px;height:5px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.sdot.g{background:var(--g);box-shadow:0 0 4px rgba(118,185,0,.5)}.sdot.y{background:var(--yellow)}.sdot.x{background:var(--t4)}
+.status-badge{padding:2px 9px;font-size:10px;font-weight:600;font-family:'JetBrains Mono',monospace;border-radius:100px;letter-spacing:.4px}
+.sb-active{background:rgba(118,185,0,.1);color:var(--g);border:1px solid rgba(118,185,0,.22)}
+.sb-idle{background:rgba(232,160,32,.1);color:var(--yellow);border:1px solid rgba(232,160,32,.22)}
+.sb-dep{background:rgba(80,80,80,.12);color:var(--t2);border:1px solid rgba(80,80,80,.2)}
+.progress-mini{height:3px;background:var(--bg4);border-radius:2px;overflow:hidden;width:80px}
+.progress-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--gdk),var(--g))}
+
+/* Terminal */
+.term-out{background:#060606;font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.8;padding:16px 20px;height:200px;overflow-y:auto;color:#bbb}
+.term-out::-webkit-scrollbar{width:3px}
+.term-out::-webkit-scrollbar-thumb{background:var(--bg4)}
+.t-ts{color:var(--t4);margin-right:9px;user-select:none}
+.t-ok{color:var(--g)}.t-warn{color:var(--yellow)}.t-err{color:var(--red)}.t-info{color:var(--blue)}.t-cmd{color:#fff}
+.term-bar{display:flex;align-items:center;padding:9px 20px;border-top:1px solid var(--border);background:#060606;gap:9px}
+.term-prompt{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--g);flex-shrink:0;user-select:none}
+.term-input{flex:1;background:transparent;border:none;outline:none;font-family:'JetBrains Mono',monospace;font-size:12px;color:#fff;caret-color:var(--g)}
+.term-input::placeholder{color:var(--t4)}
+
+/* Action bar */
+.action-bar{display:flex;gap:9px;padding:14px 20px;border-top:1px solid var(--border);background:var(--bg3);flex-wrap:wrap;align-items:center}
+
+/* Fine-tune page */
+.ft-layout{display:grid;grid-template-columns:340px 1fr;gap:16px;align-items:start}
+.ft-section{font-family:'Barlow',sans-serif;font-size:11px;font-weight:700;color:var(--g);letter-spacing:1.5px;text-transform:uppercase;margin:0 0 14px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.config-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:20px;margin-bottom:14px}
+
+/* Inference page */
+.inf-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.audio-drop{border:2px dashed var(--border);border-radius:var(--r);padding:32px 24px;text-align:center;cursor:pointer;transition:all .2s;background:rgba(255,255,255,.01)}
+.audio-drop:hover{border-color:var(--borderg);background:rgba(118,185,0,.03)}
+.audio-drop.dragover{border-color:var(--g);background:rgba(118,185,0,.06)}
+.audio-drop-icon{font-size:28px;margin-bottom:10px}
+.audio-drop-text{font-size:13px;color:var(--t2);line-height:1.6}
+.audio-drop-sub{font-size:11px;color:var(--t3);margin-top:4px}
+.result-box{background:#060606;border:1px solid var(--border);border-radius:var(--rsm);padding:16px;font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--t2);min-height:80px;line-height:1.7;position:relative}
+.result-placeholder{color:var(--t4);font-style:italic}
+
+/* Eval page */
+.metric-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.metric{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:16px 18px;text-align:center}
+.metric-val{font-family:'Barlow Condensed',sans-serif;font-size:28px;font-weight:700;color:#fff;line-height:1}
+.metric-label{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--t3);letter-spacing:.1em;text-transform:uppercase;margin-top:5px}
+.metric-delta{font-size:11px;font-weight:600;margin-top:4px}
+
+/* Experiment log table */
+.exp-row{display:grid;grid-template-columns:auto 1fr 100px 100px 100px 80px;gap:12px;align-items:center;padding:10px 20px;border-bottom:1px solid rgba(255,255,255,.04);font-size:13px;transition:background .12s;cursor:pointer}
+.exp-row:hover{background:rgba(255,255,255,.02)}
+.exp-row.header{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--t4);letter-spacing:.1em;text-transform:uppercase;background:var(--bg3);border-bottom:1px solid var(--border);cursor:default}
+.exp-row.header:hover{background:var(--bg3)}
+.run-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.run-dot.running{background:var(--g);animation:livep 1.5s ease-out infinite}
+.run-dot.done{background:var(--blue)}
+.run-dot.failed{background:var(--red)}
+.run-dot.queued{background:var(--yellow)}
+
+/* Checkpoint page */
+.ckpt-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:18px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:10px;cursor:pointer;transition:all .2s}
+.ckpt-card:hover{border-color:var(--borderg);background:var(--bg3)}
+.ckpt-name{font-family:'JetBrains Mono',monospace;font-size:13px;color:#fff;font-weight:500}
+.ckpt-meta{font-size:11px;color:var(--t3);margin-top:3px}
+.ckpt-actions{display:flex;gap:7px;flex-shrink:0}
+
+/* Settings page */
+.settings-section{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:16px}
+.settings-section-title{font-family:'Barlow',sans-serif;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#fff;padding:14px 20px;border-bottom:1px solid var(--border);background:var(--bg3)}
+.settings-body{padding:6px 20px}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.kpi:nth-child(1){animation:fadeUp .4s .05s ease both}
+.kpi:nth-child(2){animation:fadeUp .4s .1s ease both}
+.kpi:nth-child(3){animation:fadeUp .4s .15s ease both}
+.kpi:nth-child(4){animation:fadeUp .4s .2s ease both}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════ TOAST ══════════════════════ -->
+<div id="toast"><div class="t-dot"></div><span id="toast-msg"></span></div>
+
+<!-- ══════════════════════ MODALS ══════════════════════ -->
+
+<!-- New Training Run Modal -->
+<div class="modal-backdrop" id="modal-train">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">New Training Run</div>
+      <button class="btn-icon" onclick="closeModal('modal-train')"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Run Name</label>
+          <input class="form-input" id="run-name" type="text" placeholder="e.g. parakeet-finetune-v2"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Base Model</label>
+          <select class="form-select" id="run-model">
+            <option>parakeet-tdt-1.1b</option>
+            <option>canary-1b</option>
+            <option>parakeet-rnnt-1.1b</option>
+            <option>fastpitch-hifigan</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Task</label>
+          <select class="form-select" id="run-task">
+            <option>Fine-Tune (SFT)</option>
+            <option>LoRA PEFT</option>
+            <option>Pre-Train</option>
+            <option>Adapter Tuning</option>
+            <option>P-Tuning</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">GPUs</label>
+          <select class="form-select" id="run-gpus">
+            <option>1 × H100</option>
+            <option>2 × H100</option>
+            <option selected>4 × H100</option>
+            <option>8 × H100</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Learning Rate</label>
+        <div class="form-range-row">
+          <input class="form-range" type="range" min="1" max="100" value="30" oninput="document.getElementById('lr-val').textContent='1e-'+Math.floor(6-this.value/20)" id="lr-range"/>
+          <span class="form-range-val" id="lr-val">1e-4</span>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Max Epochs</label>
+          <input class="form-input" type="number" value="10" min="1" max="1000"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Batch Size</label>
+          <input class="form-input" type="number" value="32" min="1"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Dataset Path</label>
+        <input class="form-input" type="text" placeholder="/data/manifests/train.json"/>
+        <div class="form-hint">NeMo data manifest JSON format</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Parallelism Strategy</label>
+        <select class="form-select">
+          <option>Data Parallel (DDP)</option>
+          <option>Tensor Parallel (TP=2)</option>
+          <option>Pipeline Parallel (PP=2)</option>
+          <option>FSDP</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-secondary" onclick="closeModal('modal-train')">Cancel</button>
+      <button class="btn btn-primary" onclick="startRun()">▶ Start Run</button>
+    </div>
+  </div>
+</div>
+
+<!-- Load Model Modal -->
+<div class="modal-backdrop" id="modal-load">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">Load Model</div>
+      <button class="btn-icon" onclick="closeModal('modal-load')"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Source</label>
+        <select class="form-select" id="load-source" onchange="updateLoadSource()">
+          <option value="ngc">NGC Model Registry</option>
+          <option value="hf">Hugging Face Hub</option>
+          <option value="local">Local Checkpoint</option>
+        </select>
+      </div>
+      <div class="form-group" id="load-model-group">
+        <label class="form-label">Model ID</label>
+        <select class="form-select">
+          <option>nvidia/parakeet-tdt-1.1b</option>
+          <option>nvidia/canary-1b</option>
+          <option>nvidia/parakeet-rnnt-1.1b</option>
+          <option>nvidia/fastpitch-hifigan-tts</option>
+          <option>nvidia/cosmos-tokenizer-cv8x8x8</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Precision</label>
+        <select class="form-select"><option>BFloat16 (default)</option><option>FP16</option><option>FP8</option><option>INT8 (quantized)</option></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Target GPU</label>
+        <select class="form-select"><option>Auto (best available)</option><option>GPU:0</option><option>GPU:1</option><option>GPU:2</option><option>GPU:3</option></select>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-secondary" onclick="closeModal('modal-load')">Cancel</button>
+      <button class="btn btn-primary" onclick="loadModel()">⬇ Load Model</button>
+    </div>
+  </div>
+</div>
+
+<!-- Export Model Modal -->
+<div class="modal-backdrop" id="modal-export">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">Export Model</div>
+      <button class="btn-icon" onclick="closeModal('modal-export')"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Model</label>
+        <select class="form-select"><option>parakeet-tdt-1.1b</option><option>canary-1b</option><option>fastpitch-hifigan</option></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Export Format</label>
+        <select class="form-select"><option>.nemo (checkpoint)</option><option>ONNX</option><option>TensorRT-LLM</option><option>RIVA (.riva)</option><option>Hugging Face</option></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Quantization</label>
+        <select class="form-select"><option>None</option><option>INT8 (PTQ)</option><option>FP8</option><option>AWQ</option></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Output Path</label>
+        <input class="form-input" type="text" placeholder="/exports/parakeet-tdt-1.1b.onnx"/>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-secondary" onclick="closeModal('modal-export')">Cancel</button>
+      <button class="btn btn-primary" onclick="exportModel()">Export →</button>
+    </div>
+  </div>
+</div>
+
+<!-- Pull Checkpoint Modal -->
+<div class="modal-backdrop" id="modal-checkpoint">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">Pull Checkpoint</div>
+      <button class="btn-icon" onclick="closeModal('modal-checkpoint')"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">NGC Registry Path</label>
+        <input class="form-input" type="text" placeholder="nvidia/nemo:parakeet-tdt-1.1b" value="nvidia/nemo:parakeet-tdt-1.1b"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Version</label>
+        <select class="form-select"><option>latest</option><option>v2.7.0</option><option>v2.6.0</option><option>v2.5.0</option></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Save To</label>
+        <input class="form-input" type="text" placeholder="/checkpoints/parakeet-tdt-1.1b/"/>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-secondary" onclick="closeModal('modal-checkpoint')">Cancel</button>
+      <button class="btn btn-primary" onclick="pullCheckpoint()">⬇ Pull</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════ LANDING PAGE ══════════════════════ -->
+<div id="page-landing">
+  <nav class="lnav">
+    <div class="lnav-logo">
+      <div class="logo-box"><svg viewBox="0 0 40 28"><path d="M20 4C11 4 4 14 4 14S11 24 20 24 36 14 36 14 29 4 20 4zm0 16a6 6 0 110-12 6 6 0 010 12z"/><circle cx="20" cy="14" r="3"/></svg></div>
+      <span class="logo-text">NeMo</span>
+    </div>
+    <div class="lnav-links">
+      <button class="lnav-link active">Explore</button>
+      <button class="lnav-link">Models</button>
+      <button class="lnav-link">Blueprints</button>
+      <button class="lnav-link">GPU Instances</button>
+      <button class="lnav-link">Docs</button>
+    </div>
+    <div class="lnav-right">
+      <div class="search-wrap">
+        <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" placeholder="Search models…"/>
+      </div>
+      <button class="btn btn-secondary btn-sm">Sign In</button>
+      <button class="btn btn-primary btn-sm" onclick="launchDashboard()">Launch NeMo →</button>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="hero-bg"></div>
+    <div class="hero-badge"><div class="pulse-dot"></div>NeMo Framework 2.7.0 — Now Available</div>
+    <h1>Build AI with<br/><span>NVIDIA NeMo</span></h1>
+    <p class="hero-sub">Scalable, cloud-native AI framework for Speech, ASR, TTS, and Multimodal — built for researchers and developers at any scale.</p>
+    <div class="hero-cta">
+      <button class="btn btn-primary" style="padding:12px 28px;font-size:15px" onclick="launchDashboard()">Launch NeMo →</button>
+      <button class="btn btn-secondary" style="padding:12px 28px;font-size:15px" onclick="toast('Opening model catalog…')">Explore Models</button>
+    </div>
+    <div class="hero-stats">
+      <div class="hero-stat"><div class="hs-val">16.9k</div><div class="hs-label">GitHub Stars</div></div>
+      <div class="hero-stat"><div class="hs-val">507</div><div class="hs-label">Contributors</div></div>
+      <div class="hero-stat"><div class="hs-val">6,000×</div><div class="hs-label">Peak RTFx ASR</div></div>
+      <div class="hero-stat"><div class="hs-val">11,616</div><div class="hs-label">H100s Scaled</div></div>
+      <div class="hero-stat"><div class="hs-val">v2.7</div><div class="hs-label">Latest Release</div></div>
+    </div>
+  </section>
+
+  <!-- GPU Instances -->
+  <div class="l-section">
+    <div class="l-section-hdr">
+      <div><div class="eyebrow">Infrastructure</div><div class="sec-title">Launch a <span>GPU Instance</span></div><div class="sec-desc">Prototype in a cloud sandbox with NeMo pre-installed.</div></div>
+      <span class="view-all-link" onclick="toast('Opening GPU catalog…')">View all instances →</span>
+    </div>
+    <div class="gpu-cards">
+      <div class="gpu-card" onclick="toast('Launching B200 sandbox instance…')">
+        <div class="gpu-arch arch-blackwell">Blackwell</div>
+        <div class="gpu-id">B200</div><div class="gpu-name-text">NVIDIA B200</div>
+        <div class="gpu-vram">VRAM: <strong>192 GiB</strong></div>
+        <div class="gpu-foot"><span>Launch Instance</span><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+      </div>
+      <div class="gpu-card" onclick="toast('Launching H200 sandbox instance…')">
+        <div class="gpu-arch arch-hopper">Hopper</div>
+        <div class="gpu-id">H200</div><div class="gpu-name-text">NVIDIA H200</div>
+        <div class="gpu-vram">VRAM: <strong>141 GiB</strong></div>
+        <div class="gpu-foot"><span>Launch Instance</span><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+      </div>
+      <div class="gpu-card" onclick="toast('Launching H100 sandbox instance…')">
+        <div class="gpu-arch arch-hopper">Hopper</div>
+        <div class="gpu-id">H100</div><div class="gpu-name-text">NVIDIA H100</div>
+        <div class="gpu-vram">VRAM: <strong>80 GiB</strong></div>
+        <div class="gpu-foot"><span>Launch Instance</span><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+      </div>
+      <div class="gpu-card" onclick="toast('Launching L40S sandbox instance…')">
+        <div class="gpu-arch arch-lovelace">Lovelace</div>
+        <div class="gpu-id">L40S</div><div class="gpu-name-text">NVIDIA L40S</div>
+        <div class="gpu-vram">VRAM: <strong>48 GiB</strong></div>
+        <div class="gpu-foot"><span>Launch Instance</span><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="l-divider"></div>
+
+  <!-- Models -->
+  <div class="l-section">
+    <div class="l-section-hdr">
+      <div><div class="eyebrow">Model Catalog</div><div class="sec-title">Free <span>Inference Endpoints</span></div></div>
+      <span class="view-all-link" onclick="toast('Opening full model catalog…')">All models →</span>
+    </div>
+    <div class="ftabs">
+      <button class="ftab active" onclick="filterModels(this,'all')">All</button>
+      <button class="ftab" onclick="filterModels(this,'asr')">ASR</button>
+      <button class="ftab" onclick="filterModels(this,'tts')">TTS</button>
+      <button class="ftab" onclick="filterModels(this,'mm')">Multimodal</button>
+      <button class="ftab" onclick="filterModels(this,'llm')">LLM</button>
+    </div>
+    <div class="model-grid" id="landing-model-grid">
+      <div class="mc" data-cat="asr" onclick="toast('Opening parakeet-tdt-1.1b inference API…')"><div class="mc-top"><div class="mc-logo">🦜</div><div><div class="mc-org">NVIDIA</div><div class="mc-name">parakeet-tdt-1.1b</div></div></div><div class="mc-desc">State-of-the-art English ASR. RTFx of 6,000 — industry-leading accuracy and throughput for production deployments.</div><div class="mc-tags"><span class="mc-tag tg">ASR</span><span class="mc-tag tb">TDT</span><span class="mc-tag to">6,000× RTFx</span></div><div class="mc-foot"><span>Try API →</span><div class="mc-arrow"><svg stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div></div></div>
+      <div class="mc" data-cat="asr" onclick="toast('Opening canary-1b inference API…')"><div class="mc-top"><div class="mc-logo">🐦</div><div><div class="mc-org">NVIDIA</div><div class="mc-name">canary-1b</div></div></div><div class="mc-desc">Multilingual ASR supporting EN, ES, DE, FR with punctuation, capitalization, and bi-directional translation.</div><div class="mc-tags"><span class="mc-tag tg">ASR</span><span class="mc-tag tb">Multilingual</span><span class="mc-tag tp">Translation</span></div><div class="mc-foot"><span>Try API →</span><div class="mc-arrow"><svg stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div></div></div>
+      <div class="mc" data-cat="tts" onclick="toast('Opening fastpitch-hifigan inference API…')"><div class="mc-top"><div class="mc-logo">🔊</div><div><div class="mc-org">NVIDIA</div><div class="mc-name">fastpitch-hifigan-tts</div></div></div><div class="mc-desc">High-quality English TTS combining FastPitch spectrograms with HiFi-GAN vocoder for natural synthesis.</div><div class="mc-tags"><span class="mc-tag tg">TTS</span><span class="mc-tag tb">Vocoder</span><span class="mc-tag to">450× RTF</span></div><div class="mc-foot"><span>Try API →</span><div class="mc-arrow"><svg stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div></div></div>
+      <div class="mc" data-cat="llm" onclick="toast('Opening nemotron-nano page…')"><div class="mc-top"><div class="mc-logo">🧠</div><div><div class="mc-org">NVIDIA</div><div class="mc-name">nemotron-3-nano-30b-a3b</div></div></div><div class="mc-desc">Efficient MoE LLM with 30B total / 3B active params. Full reproducible recipes via NeMo AutoModel.</div><div class="mc-tags"><span class="mc-tag tg">LLM</span><span class="mc-tag tp">MoE</span><span class="mc-tag tb">Instruction</span></div><div class="mc-foot"><span>Try API →</span><div class="mc-arrow"><svg stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div></div></div>
+      <div class="mc" data-cat="mm" onclick="toast('Opening cosmos-tokenizer page…')"><div class="mc-top"><div class="mc-logo">🌐</div><div><div class="mc-org">NVIDIA</div><div class="mc-name">cosmos-tokenizer-cv8x8x8</div></div></div><div class="mc-desc">Visual tokenizer mapping video into compact semantic tokens for physical AI and autonomous driving.</div><div class="mc-tags"><span class="mc-tag tg">Multimodal</span><span class="mc-tag tp">Video</span><span class="mc-tag to">Physical AI</span></div><div class="mc-foot"><span>Try API →</span><div class="mc-arrow"><svg stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div></div></div>
+      <div class="mc" data-cat="asr" onclick="toast('Opening parakeet-rnnt page…')"><div class="mc-top"><div class="mc-logo">🎙</div><div><div class="mc-org">NVIDIA × Suno.ai</div><div class="mc-name">parakeet-rnnt-1.1b</div></div></div><div class="mc-desc">Parakeet RNNT model developed with Suno.ai. Exceptional English transcription accuracy at scale.</div><div class="mc-tags"><span class="mc-tag tg">ASR</span><span class="mc-tag tb">RNN-T</span><span class="mc-tag to">2,000× RTFx</span></div><div class="mc-foot"><span>Try API →</span><div class="mc-arrow"><svg stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div></div></div>
+    </div>
+  </div>
+
+  <div class="l-divider"></div>
+
+  <!-- Quick start code -->
+  <div class="l-section">
+    <div class="l-section-hdr section-header"><div><div class="eyebrow">Quick Start</div><div class="sec-title">Up and Running in <span>3 Lines</span></div></div></div>
+    <div class="qs-grid">
+      <div class="code-box">
+        <div class="code-hdr"><div class="code-dots"><div class="cd" style="background:#ff5f57"></div><div class="cd" style="background:#ffbd2e"></div><div class="cd" style="background:#28c941"></div></div><div class="code-file">asr_quickstart.py</div><button class="btn btn-ghost btn-xs" onclick="toast('Code copied!')">Copy</button></div>
+        <div class="code-body"><span class="cm"># Install</span><br/><span class="ck">pip</span> install <span class="cs">"nemo_toolkit[asr]"</span><br/><br/><span class="cm"># ────────────────────────────</span><br/><span class="ck">import</span> <span class="cc">nemo.collections.asr</span> <span class="ck">as</span> nemo_asr<br/><br/><span class="cm"># Load from NGC</span><br/>model = <span class="cc">nemo_asr</span>.<span class="cc">models</span>.<span class="cf">ASRModel</span>.<span class="cf">from_pretrained</span>(<br/>  <span class="cs">"nvidia/parakeet-tdt-1.1b"</span><br/>)<br/><br/><span class="cm"># Transcribe</span><br/>result = model.<span class="cf">transcribe</span>([<span class="cs">"audio.wav"</span>])<br/><span class="cf">print</span>(result)<br/><span class="cm"># → ["Hello, welcome to NVIDIA NeMo."]</span></div>
+      </div>
+      <div class="steps">
+        <div class="step"><div class="step-n">1</div><div><div class="step-title">Install NeMo Framework</div><div class="step-desc">Use pip or pull the NGC Docker container for full feature support — FP8, FSDP, multi-GPU training.</div></div></div>
+        <div class="step"><div class="step-n">2</div><div><div class="step-title">Load a pretrained model</div><div class="step-desc">Browse NGC or Hugging Face Hub. All NeMo models load with a single <code style="font-family:'JetBrains Mono';font-size:11px;color:var(--g)">from_pretrained()</code> call.</div></div></div>
+        <div class="step"><div class="step-n">3</div><div><div class="step-title">Fine-tune on your data</div><div class="step-desc">Apply LoRA, P-Tuning, or Adapters. NeMo handles parallelism across GPUs automatically.</div></div></div>
+        <div class="step"><div class="step-n">4</div><div><div class="step-title">Deploy to production</div><div class="step-desc">Export to NVIDIA Riva for optimized inference with gRPC endpoints and the NGC NeMo container.</div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CTA -->
+  <div class="cta-box">
+    <div><div class="eyebrow">Start building today</div><div class="cta-title">The world's fastest<br/>speech AI framework.</div><div class="cta-sub">Free inference, pretrained models on NGC and Hugging Face, full support for custom training at any scale.</div></div>
+    <div style="display:flex;gap:12px;flex-shrink:0">
+      <button class="btn btn-primary" style="padding:12px 26px;font-size:14px" onclick="toast('Opening NGC catalog…')">Browse NGC →</button>
+      <button class="btn btn-secondary" style="padding:12px 26px;font-size:14px" onclick="toast('Opening documentation…')">Read the Docs</button>
+    </div>
+  </div>
+
+  <footer class="lnav-footer">
+    <div style="display:flex;align-items:center;gap:8px"><div class="logo-box" style="width:22px;height:22px"><svg viewBox="0 0 40 28" style="width:12px;height:8px"><path d="M20 4C11 4 4 14 4 14S11 24 20 24 36 14 36 14 29 4 20 4zm0 16a6 6 0 110-12 6 6 0 010 12z"/><circle cx="20" cy="14" r="3"/></svg></div><span style="font-family:'Barlow Condensed';font-size:12px;font-weight:700;letter-spacing:2px;color:var(--t3);text-transform:uppercase;margin-left:6px">NVIDIA NeMo</span></div>
+    <div class="footer-links"><span class="fl">Terms</span><span class="fl">Privacy</span><span class="fl">GitHub</span><span class="fl">Docs</span><span class="fl">Contact</span></div>
+    <span style="font-size:12px;color:var(--t4)">Copyright © 2026 NVIDIA Corporation</span>
+  </footer>
+</div>
+
+<!-- ══════════════════════ LAUNCH OVERLAY ══════════════════════ -->
+<div id="overlay">
+  <div class="ov-logo"><svg viewBox="0 0 20 20"><polyline points="2,14 6,6 10,10 14,4 18,8"/></svg></div>
+  <div class="ov-title">LAUNCHING NEMO</div>
+  <div class="ov-status" id="ov-status">Initializing CUDA runtime…</div>
+  <div class="ov-track"><div class="ov-bar" id="ov-bar"></div></div>
+</div>
+
+<!-- ══════════════════════ DASHBOARD ══════════════════════ -->
+<div id="page-dashboard">
+  <nav class="dnav">
+    <div class="dnav-logo">
+      <div class="dnav-logo-box"><svg viewBox="0 0 20 20"><polyline points="2,14 6,6 10,10 14,4 18,8"/></svg></div>
+      <div><div class="dnav-title">NeMo</div><div class="dnav-sub">Framework</div></div>
+    </div>
+    <div class="dnav-div"></div>
+    <div class="dnav-links">
+      <button class="dnav-link active" onclick="showView('overview',this)">Overview</button>
+      <button class="dnav-link" onclick="showView('finetune',this)">Fine-Tune</button>
+      <button class="dnav-link" onclick="showView('inference',this)">Inference</button>
+      <button class="dnav-link" onclick="showView('evaluate',this)">Evaluate</button>
+      <button class="dnav-link" onclick="showView('checkpoints',this)">Checkpoints</button>
+      <button class="dnav-link" onclick="showView('settings',this)">Settings</button>
+    </div>
+    <div class="dnav-right">
+      <div class="live-dot"></div>
+      <div class="dnav-badge">v2.7.0</div>
+      <button class="btn btn-secondary btn-sm" onclick="closeDashboard()">← Back to Hub</button>
+      <button class="btn btn-primary btn-sm" onclick="openModal('modal-train')">▶ New Run</button>
+    </div>
+  </nav>
+
+  <div class="d-shell">
+    <!-- Sidebar -->
+    <aside class="d-sidebar">
+      <div class="sg">
+        <div class="sg-head">Collections</div>
+        <div class="si active" onclick="showView('overview',null);sidebarActive(this)"><span class="si-l"><i class="si-icon">◈</i>Overview</span></div>
+        <div class="si" onclick="showView('inference',null);sidebarActive(this)"><span class="si-l"><i class="si-icon">▸</i>ASR</span><span class="sc g">12</span></div>
+        <div class="si" onclick="showView('inference',null);sidebarActive(this)"><span class="si-l"><i class="si-icon">▸</i>TTS</span><span class="sc">6</span></div>
+        <div class="si" onclick="showView('inference',null);sidebarActive(this)"><span class="si-l"><i class="si-icon">▸</i>Multimodal</span><span class="sc">4</span></div>
+      </div>
+      <div class="sg">
+        <div class="sg-head">Operations</div>
+        <div class="si" onclick="showView('finetune',null);sidebarActive(this)"><span class="si-l"><i class="si-icon">⚡</i>Fine-Tune</span></div>
+        <div class="si" onclick="openModal('modal-train')"><span class="si-l"><i class="si-icon">▶</i>Pre-Train</span></div>
+        <div class="si" onclick="showView('evaluate',null);sidebarActive(this)"><span class="si-l"><i class="si-icon">📊</i>Evaluate</span></div>
+        <div class="si" onclick="openModal('modal-export')"><span class="si-l"><i class="si-icon">↗</i>Export / ONNX</span></div>
+        <div class="si" onclick="showView('finetune',null);sidebarActive(this)"><span class="si-l"><i class="si-icon">⚙</i>PEFT Config</span></div>
+      </div>
+      <div class="sg">
+        <div class="sg-head">Infrastructure</div>
+        <div class="si" onclick="showView('overview',null);sidebarActive(this)"><span class="si-l"><i class="si-icon">🖥</i>GPU Monitor</span></div>
+        <div class="si" onclick="toast('Opening containers panel…')"><span class="si-l"><i class="si-icon">🐳</i>Containers</span></div>
+        <div class="si" onclick="showView('checkpoints',null);sidebarActive(this)"><span class="si-l"><i class="si-icon">💾</i>Checkpoints</span></div>
+        <div class="si" onclick="toast('Opening system logs…')"><span class="si-l"><i class="si-icon">📋</i>System Logs</span></div>
+        <div class="si" onclick="showView('settings',null);sidebarActive(this)"><span class="si-l"><i class="si-icon">⚙</i>Settings</span></div>
+      </div>
+    </aside>
+
+    <main class="d-main">
+
+      <!-- ── VIEW: OVERVIEW ── -->
+      <div class="d-view active" id="view-overview">
+        <div class="d-notice">
+          <span style="color:var(--yellow);font-weight:700;margin-top:1px">!</span>
+          <div><strong>Pivot Notice (Oct 2025):</strong> Repo now focuses on Audio, Speech & Multimodal only. LLM/VLM moved to <a onclick="toast('Opening NeMo Megatron-Bridge…')">NeMo Megatron-Bridge</a> and <a onclick="toast('Opening NeMo AutoModel…')">NeMo AutoModel</a>.</div>
+        </div>
+        <div class="d-phdr">
+          <div><div class="d-ptitle">Control Center</div><div class="d-pdesc">Monitor models, GPU resources, training runs, and system health for NVIDIA NeMo Framework.</div></div>
+          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px">
+            <div class="d-pactions">
+              <button class="btn btn-secondary btn-sm" onclick="openModal('modal-checkpoint')">Pull Checkpoint</button>
+              <button class="btn btn-secondary btn-sm" onclick="openModal('modal-export')">Export Model</button>
+              <button class="btn btn-primary btn-sm" onclick="openModal('modal-train')">▶ New Training Run</button>
+            </div>
+            <div class="d-clock" id="d-clock"><span class="d-clock-time">--:--:--</span> · Mar 11, 2026</div>
+          </div>
+        </div>
+
+        <div class="kpi-row">
+          <div class="kpi"><div class="kpi-label">Loaded Models</div><div class="kpi-val">22<span class="kpi-unit">mdl</span></div><div class="kpi-sub up">▲ +3 since last session</div></div>
+          <div class="kpi"><div class="kpi-label">Avg GPU Util</div><div class="kpi-val" id="kpi-gpu">77<span class="kpi-unit">%</span></div><div class="kpi-sub up">▲ +12pp vs 1h avg</div></div>
+          <div class="kpi"><div class="kpi-label">Peak Throughput</div><div class="kpi-val">6k<span class="kpi-unit">RTFx</span></div><div class="kpi-sub neutral">Parakeet-TDT · active</div></div>
+          <div class="kpi"><div class="kpi-label">VRAM Used</div><div class="kpi-val">312<span class="kpi-unit">GB</span></div><div class="kpi-sub down">▼ 200 GB remaining</div></div>
+        </div>
+
+        <div class="g21">
+          <div class="card">
+            <div class="card-hd"><div class="card-title">Training Throughput · 24h</div><div class="card-actions"><button class="tab-btn" onclick="tabSwitch(this)">1h</button><button class="tab-btn active" onclick="tabSwitch(this)">24h</button><button class="tab-btn" onclick="tabSwitch(this)">7d</button></div></div>
+            <div class="card-body">
+              <div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--t4);letter-spacing:.08em;text-transform:uppercase;margin-bottom:12px">Tokens / sec × 1,000</div>
+              <div class="chart-area" id="d-chart"></div>
+              <div class="chart-xlabels" id="d-xlabel"></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-hd"><div class="card-title">Repo Snapshot</div><button class="btn btn-ghost btn-xs" onclick="toast('Opening GitHub repository…')">↗ GitHub</button></div>
+            <div class="repo-grid">
+              <div class="repo-stat"><div class="repo-val">16.9k</div><div class="repo-key">Stars</div></div>
+              <div class="repo-stat"><div class="repo-val">3.4k</div><div class="repo-key">Forks</div></div>
+              <div class="repo-stat"><div class="repo-val">507</div><div class="repo-key">Contributors</div></div>
+              <div class="repo-stat"><div class="repo-val">83</div><div class="repo-key">Releases</div></div>
+            </div>
+            <div class="lang-bar"><div class="lang-seg" style="width:71.5%;background:var(--g)"></div><div class="lang-seg" style="width:27.7%;background:var(--blue);opacity:.7"></div><div class="lang-seg" style="width:.8%;background:var(--yellow);opacity:.7"></div></div>
+            <div class="lang-legend"><div class="ll"><div class="ll-dot" style="background:var(--g)"></div>Python 71.5%</div><div class="ll"><div class="ll-dot" style="background:var(--blue);opacity:.7"></div>Notebooks 27.7%</div><div class="ll"><div class="ll-dot" style="background:var(--yellow);opacity:.7"></div>Shell 0.8%</div></div>
+            <div class="repo-act-row"><span>Open Issues</span><span class="repo-act-val">58</span></div>
+            <div class="repo-act-row"><span>Open PRs</span><span class="repo-act-val">124</span></div>
+            <div class="repo-act-row"><span>Commits</span><span class="repo-act-val">9,222</span></div>
+          </div>
+        </div>
+
+        <div class="g2">
+          <div class="card">
+            <div class="card-hd"><div class="card-title">Loaded Models</div><div class="card-actions"><button class="btn btn-secondary btn-xs" onclick="openModal('modal-load')">+ Load Model</button></div></div>
+            <div class="model-list">
+              <div class="model-row"><div class="mdot online"></div><div><div class="mname">parakeet-tdt-1.1b</div><div class="mdesc">TDT · en · 1.1B params</div></div><span class="mtag tag-asr">ASR</span><div class="mmeter"><div class="mmeter-fill" style="width:94%"></div></div><div class="mperf">6,000 RTFx</div><div style="display:flex;gap:5px"><button class="mact" onclick="toast('Running parakeet-tdt inference…');showView(`inference`,null)">Run</button><button class="mact" onclick="toast('Unloading parakeet-tdt…')">Unload</button></div></div>
+              <div class="model-row"><div class="mdot online"></div><div><div class="mname">canary-1b</div><div class="mdesc">Multilingual ASR + Translation</div></div><span class="mtag tag-asr">ASR</span><div class="mmeter"><div class="mmeter-fill" style="width:82%"></div></div><div class="mperf">2,100 RTFx</div><div style="display:flex;gap:5px"><button class="mact" onclick="toast('Running canary inference…');showView(`inference`,null)">Run</button><button class="mact" onclick="toast('Unloading canary-1b…')">Unload</button></div></div>
+              <div class="model-row"><div class="mdot standby"></div><div><div class="mname">parakeet-rnnt-1.1b</div><div class="mdesc">RNN-T · high accuracy</div></div><span class="mtag tag-asr">ASR</span><div class="mmeter"><div class="mmeter-fill" style="width:76%"></div></div><div class="mperf">2,000 RTFx</div><div style="display:flex;gap:5px"><button class="mact" onclick="toast('Activating parakeet-rnnt…')">Activate</button><button class="mact" onclick="toast('Unloading model…')">Unload</button></div></div>
+              <div class="model-row"><div class="mdot online"></div><div><div class="mname">fastpitch-hifigan</div><div class="mdesc">Non-autoregressive TTS</div></div><span class="mtag tag-tts">TTS</span><div class="mmeter"><div class="mmeter-fill" style="width:65%"></div></div><div class="mperf">450 RTFx</div><div style="display:flex;gap:5px"><button class="mact" onclick="toast('Running TTS synthesis…');showView(`inference`,null)">Run</button><button class="mact" onclick="toast('Unloading model…')">Unload</button></div></div>
+              <div class="model-row"><div class="mdot standby"></div><div><div class="mname">cosmos-tokenizer-cv8</div><div class="mdesc">Visual tokenizer 8×8×8</div></div><span class="mtag tag-mm">MM</span><div class="mmeter"><div class="mmeter-fill" style="width:40%"></div></div><div class="mperf">standby</div><div style="display:flex;gap:5px"><button class="mact" onclick="toast('Activating cosmos tokenizer…')">Activate</button><button class="mact" onclick="toast('Unloading model…')">Unload</button></div></div>
+              <div class="model-row"><div class="mdot offline"></div><div><div class="mname" style="color:var(--t2)">nemo.collections.nlp</div><div class="mdesc">Removed in 25.11</div></div><span class="mtag tag-dep">DEPR</span><div class="mmeter"><div class="mmeter-fill" style="width:0%"></div></div><div class="mperf" style="color:var(--t4)">—</div><div><button class="mact" style="opacity:.4;cursor:not-allowed">N/A</button></div></div>
+            </div>
+            <div class="action-bar"><button class="btn btn-primary btn-sm" onclick="openModal('modal-load')">+ Load Model</button><button class="btn btn-secondary btn-sm" onclick="openModal('modal-export')">Export Selected</button><button class="btn btn-secondary btn-sm" onclick="toast('Restarting all model services…')">Restart All</button></div>
+          </div>
+
+          <div class="card">
+            <div class="card-hd"><div class="card-title">GPU Status — 4× H100 SXM5</div><div class="card-actions"><span style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--g)">● live</span><button class="btn btn-ghost btn-xs" onclick="toast('Opening NVIDIA-SMI output…')">nvidia-smi</button></div></div>
+            <div class="gpu-status-grid">
+              <div class="gpu-stat-card"><div class="gsc-hdr"><div class="gsc-name">GPU 0</div><div class="gsc-badge">Hopper</div></div><div class="mrow"><div class="mkey">Util</div><div class="mtrack"><div class="mfill g" id="g0u" style="width:84%"></div></div><div class="mval" id="g0v">84%</div></div><div class="mrow"><div class="mkey">VRAM</div><div class="mtrack"><div class="mfill y" style="width:71%"></div></div><div class="mval">57G</div></div><div class="mrow"><div class="mkey">Temp</div><div class="mtrack"><div class="mfill b" style="width:60%"></div></div><div class="mval">72°C</div></div></div>
+              <div class="gpu-stat-card"><div class="gsc-hdr"><div class="gsc-name">GPU 1</div><div class="gsc-badge">Hopper</div></div><div class="mrow"><div class="mkey">Util</div><div class="mtrack"><div class="mfill g" id="g1u" style="width:76%"></div></div><div class="mval" id="g1v">76%</div></div><div class="mrow"><div class="mkey">VRAM</div><div class="mtrack"><div class="mfill y" style="width:65%"></div></div><div class="mval">52G</div></div><div class="mrow"><div class="mkey">Temp</div><div class="mtrack"><div class="mfill b" style="width:55%"></div></div><div class="mval">68°C</div></div></div>
+              <div class="gpu-stat-card"><div class="gsc-hdr"><div class="gsc-name">GPU 2</div><div class="gsc-badge">Hopper</div></div><div class="mrow"><div class="mkey">Util</div><div class="mtrack"><div class="mfill g" id="g2u" style="width:92%"></div></div><div class="mval" id="g2v">92%</div></div><div class="mrow"><div class="mkey">VRAM</div><div class="mtrack"><div class="mfill y" style="width:80%"></div></div><div class="mval">64G</div></div><div class="mrow"><div class="mkey">Temp</div><div class="mtrack"><div class="mfill b" style="width:68%"></div></div><div class="mval">76°C</div></div></div>
+              <div class="gpu-stat-card"><div class="gsc-hdr"><div class="gsc-name">GPU 3</div><div class="gsc-badge">Hopper</div></div><div class="mrow"><div class="mkey">Util</div><div class="mtrack"><div class="mfill g" id="g3u" style="width:58%"></div></div><div class="mval" id="g3v">58%</div></div><div class="mrow"><div class="mkey">VRAM</div><div class="mtrack"><div class="mfill y" style="width:45%"></div></div><div class="mval">36G</div></div><div class="mrow"><div class="mkey">Temp</div><div class="mtrack"><div class="mfill b" style="width:48%"></div></div><div class="mval">61°C</div></div></div>
+            </div>
+            <div class="action-bar"><button class="btn btn-secondary btn-sm" onclick="toast('Resetting GPU:0 context…')">Reset GPU:0</button><button class="btn btn-secondary btn-sm" onclick="toast('Clearing GPU memory cache…')">Clear Cache</button><button class="btn btn-secondary btn-sm" onclick="toast('Opening GPU profiler…')">Profile</button></div>
+          </div>
+        </div>
+
+        <!-- Collections table + Terminal -->
+        <div class="g2">
+          <div class="card">
+            <div class="card-hd"><div class="card-title">Collections</div><div class="card-actions"><button class="btn btn-secondary btn-xs" onclick="toast('Opening import dialog…')">+ Import</button></div></div>
+            <table class="dtable">
+              <thead><tr><th>Collection</th><th>Type</th><th>Status</th><th>Load</th><th>Size</th><th></th></tr></thead>
+              <tbody>
+                <tr><td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:#fff">nemo.collections.asr</td><td><span class="mtag tag-asr">ASR</span></td><td><span class="status-badge sb-active">Active</span></td><td><div class="progress-mini"><div class="progress-fill" style="width:92%"></div></div></td><td style="font-family:'JetBrains Mono',monospace;font-size:11px">4.2 GB</td><td><button class="mact" onclick="toast('Reloading ASR collection…')">Reload</button></td></tr>
+                <tr><td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:#fff">nemo.collections.tts</td><td><span class="mtag tag-tts">TTS</span></td><td><span class="status-badge sb-active">Active</span></td><td><div class="progress-mini"><div class="progress-fill" style="width:78%"></div></div></td><td style="font-family:'JetBrains Mono',monospace;font-size:11px">1.8 GB</td><td><button class="mact" onclick="toast('Reloading TTS collection…')">Reload</button></td></tr>
+                <tr><td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:#fff">nemo.collections.multimodal</td><td><span class="mtag tag-mm">MM</span></td><td><span class="status-badge sb-idle">Idle</span></td><td><div class="progress-mini"><div class="progress-fill" style="width:52%"></div></div></td><td style="font-family:'JetBrains Mono',monospace;font-size:11px">8.1 GB</td><td><button class="mact" onclick="toast('Activating multimodal collection…')">Activate</button></td></tr>
+                <tr><td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--t2)">nemo.collections.nlp</td><td><span class="mtag tag-dep">DEPR</span></td><td><span class="status-badge sb-dep">Deprecated</span></td><td><div class="progress-mini"><div class="progress-fill" style="width:0%"></div></div></td><td style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--t4)">—</td><td><button class="mact" style="opacity:.4;cursor:not-allowed">N/A</button></td></tr>
+              </tbody>
+            </table>
+            <div class="action-bar"><button class="btn btn-primary btn-sm" onclick="openModal('modal-train')">▶ Run Training</button><button class="btn btn-secondary btn-sm" onclick="showView('evaluate',null)">Evaluate</button><button class="btn btn-secondary btn-sm" onclick="openModal('modal-export')">Export</button><button class="btn btn-danger btn-sm" onclick="toast('Stopping all active collections…')">Stop All</button></div>
+          </div>
+
+          <div class="card" style="display:flex;flex-direction:column">
+            <div class="card-hd"><div class="card-title">System Log</div><div class="card-actions"><button class="tab-btn" onclick="clearLog()">Clear</button><button class="tab-btn active" id="auto-btn" onclick="toggleAuto()">Auto ▼</button></div></div>
+            <div class="term-out" id="term-out"></div>
+            <div class="term-bar"><span class="term-prompt">nemo@ctrl:~$</span><input class="term-input" id="term-in" type="text" placeholder="help, status, gpu, list-models, restart, stop" onkeydown="handleCmd(event)" spellcheck="false" autocomplete="off"/></div>
+          </div>
+        </div>
+      </div><!-- end overview -->
+
+      <!-- ── VIEW: FINE-TUNE ── -->
+      <div class="d-view" id="view-finetune">
+        <div class="d-phdr">
+          <div><div class="d-ptitle">Fine-Tune</div><div class="d-pdesc">Configure and launch PEFT / SFT experiments on NeMo models.</div></div>
+          <div class="d-pactions"><button class="btn btn-secondary btn-sm" onclick="toast('Saving config as YAML…')">Save Config</button><button class="btn btn-primary btn-sm" onclick="openModal('modal-train')">▶ Launch Run</button></div>
+        </div>
+        <div class="ft-layout">
+          <div>
+            <div class="config-card">
+              <div class="ft-section">Model Config</div>
+              <div class="form-group"><label class="form-label">Base Model</label><select class="form-select" onchange="toast('Model selected: '+this.value)"><option>parakeet-tdt-1.1b</option><option>canary-1b</option><option>parakeet-rnnt-1.1b</option><option>fastpitch-hifigan</option></select></div>
+              <div class="form-group"><label class="form-label">Method</label><select class="form-select" onchange="toast('PEFT method: '+this.value)"><option>LoRA</option><option>Full SFT</option><option>P-Tuning</option><option>Adapter</option><option>IA3</option></select></div>
+              <div class="form-group"><label class="form-label">LoRA Rank (r)</label><div class="form-range-row"><input class="form-range" type="range" min="1" max="128" value="16" oninput="document.getElementById('lora-r').textContent=this.value"/><span class="form-range-val" id="lora-r">16</span></div></div>
+              <div class="form-group"><label class="form-label">LoRA Alpha</label><div class="form-range-row"><input class="form-range" type="range" min="1" max="256" value="32" oninput="document.getElementById('lora-a').textContent=this.value"/><span class="form-range-val" id="lora-a">32</span></div></div>
+            </div>
+            <div class="config-card">
+              <div class="ft-section">Training Config</div>
+              <div class="form-row">
+                <div class="form-group"><label class="form-label">Epochs</label><input class="form-input" type="number" value="10"/></div>
+                <div class="form-group"><label class="form-label">Batch Size</label><input class="form-input" type="number" value="32"/></div>
+              </div>
+              <div class="form-group"><label class="form-label">Learning Rate</label><div class="form-range-row"><input class="form-range" type="range" min="1" max="100" value="30" oninput="document.getElementById('ft-lr').textContent='1e-'+Math.floor(6-this.value/20)"/><span class="form-range-val" id="ft-lr">1e-4</span></div></div>
+              <div class="form-group"><label class="form-label">Scheduler</label><select class="form-select"><option>Cosine Annealing</option><option>Linear Warmup</option><option>Constant</option><option>ReduceLROnPlateau</option></select></div>
+            </div>
+            <div class="config-card">
+              <div class="ft-section">Parallelism</div>
+              <div class="form-group"><label class="form-label">Strategy</label><select class="form-select" onchange="toast('Parallelism: '+this.value)"><option>Data Parallel (DDP)</option><option>Tensor Parallel TP=2</option><option>Pipeline Parallel PP=2</option><option>FSDP</option><option>Tensor+Pipeline (TP=2, PP=2)</option></select></div>
+              <div class="form-group"><label class="form-label">GPU Count</label><select class="form-select"><option>1</option><option>2</option><option selected>4</option><option>8</option></select></div>
+              <div class="form-group"><label class="form-label">Precision</label><select class="form-select"><option selected>BFloat16</option><option>FP16</option><option>FP8</option></select></div>
+            </div>
+          </div>
+          <div>
+            <div class="config-card">
+              <div class="ft-section">Dataset</div>
+              <div class="form-group"><label class="form-label">Train Manifest</label><input class="form-input" type="text" placeholder="/data/train_manifest.json" value="/data/train_manifest.json"/></div>
+              <div class="form-group"><label class="form-label">Val Manifest</label><input class="form-input" type="text" placeholder="/data/val_manifest.json" value="/data/val_manifest.json"/></div>
+              <div class="form-group"><label class="form-label">Sample Rate (Hz)</label><select class="form-select"><option selected>16000</option><option>22050</option><option>44100</option></select></div>
+              <button class="btn btn-secondary btn-sm" style="width:100%" onclick="toast('Validating dataset manifests…')">Validate Dataset</button>
+            </div>
+            <div class="config-card">
+              <div class="ft-section">Checkpointing</div>
+              <div class="form-group"><label class="form-label">Save Every N Steps</label><input class="form-input" type="number" value="1000"/></div>
+              <div class="form-group"><label class="form-label">Keep Top K</label><input class="form-input" type="number" value="5"/></div>
+              <div class="form-group"><label class="form-label">Monitor Metric</label><select class="form-select"><option>val_wer</option><option>val_loss</option><option>val_cer</option></select></div>
+            </div>
+            <div class="config-card">
+              <div class="ft-section">Experiment Runs</div>
+              <div class="exp-row header"><span>#</span><span>Run Name</span><span>Status</span><span>WER</span><span>Steps</span><span></span></div>
+              <div class="exp-row" onclick="toast('Opening run details…')"><div class="run-dot running"></div><span style="font-family:'JetBrains Mono',monospace;font-size:11px">finetune-v3</span><span style="color:var(--g);font-size:12px">Running</span><span style="font-family:'JetBrains Mono',monospace;font-size:11px">3.2%</span><span style="font-family:'JetBrains Mono',monospace;font-size:11px">12,400</span><button class="mact" onclick="event.stopPropagation();toast('Stopping run…')">Stop</button></div>
+              <div class="exp-row" onclick="toast('Opening run details…')"><div class="run-dot done"></div><span style="font-family:'JetBrains Mono',monospace;font-size:11px">finetune-v2</span><span style="color:var(--blue);font-size:12px">Done</span><span style="font-family:'JetBrains Mono',monospace;font-size:11px">2.8%</span><span style="font-family:'JetBrains Mono',monospace;font-size:11px">50,000</span><button class="mact" onclick="event.stopPropagation();openModal('modal-export')">Export</button></div>
+              <div class="exp-row" onclick="toast('Opening run details…')"><div class="run-dot failed"></div><span style="font-family:'JetBrains Mono',monospace;font-size:11px">finetune-v1</span><span style="color:var(--red);font-size:12px">Failed</span><span style="font-family:'JetBrains Mono',monospace;font-size:11px">—</span><span style="font-family:'JetBrains Mono',monospace;font-size:11px">4,210</span><button class="mact" onclick="event.stopPropagation();toast('Re-queuing failed run…')">Retry</button></div>
+              <div class="action-bar" style="margin-top:0"><button class="btn btn-primary btn-sm" onclick="openModal('modal-train')">▶ New Run</button><button class="btn btn-secondary btn-sm" onclick="toast('Clearing completed runs…')">Clear Done</button></div>
+            </div>
+          </div>
+        </div>
+      </div><!-- end finetune -->
+
+      <!-- ── VIEW: INFERENCE ── -->
+      <div class="d-view" id="view-inference">
+        <div class="d-phdr">
+          <div><div class="d-ptitle">Inference</div><div class="d-pdesc">Run ASR transcription or TTS synthesis against loaded models.</div></div>
+          <div class="d-pactions"><button class="btn btn-secondary btn-sm" onclick="toast('Copying API endpoint URL…')">Copy Endpoint</button><button class="btn btn-primary btn-sm" onclick="toast('Opening batch inference…')">Batch Mode</button></div>
+        </div>
+        <div class="inf-grid">
+          <div>
+            <div class="card" style="margin-bottom:14px">
+              <div class="card-hd"><div class="card-title">ASR — Transcribe Audio</div><div class="card-actions"><select class="form-select" style="width:180px;padding:4px 10px;font-size:12px" id="asr-model-sel"><option>parakeet-tdt-1.1b</option><option>canary-1b</option><option>parakeet-rnnt-1.1b</option></select></div></div>
+              <div class="card-body">
+                <div class="audio-drop" id="audio-drop" onclick="simulateTranscribe()" ondragover="event.preventDefault();this.classList.add('dragover')" ondragleave="this.classList.remove('dragover')">
+                  <div class="audio-drop-icon">🎙</div>
+                  <div class="audio-drop-text">Drop audio file here or click to select</div>
+                  <div class="audio-drop-sub">Supports .wav · .mp3 · .flac · .ogg — up to 60s</div>
+                </div>
+                <div style="margin-top:14px">
+                  <div style="font-size:11px;font-weight:700;color:var(--t3);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Transcription Result</div>
+                  <div class="result-box" id="asr-result"><span class="result-placeholder">Drop audio file above to transcribe…</span></div>
+                </div>
+                <div style="display:flex;gap:9px;margin-top:12px">
+                  <button class="btn btn-primary btn-sm" onclick="simulateTranscribe()">▶ Transcribe</button>
+                  <button class="btn btn-secondary btn-sm" onclick="document.getElementById('asr-result').innerHTML='<span class=result-placeholder>Drop audio file above to transcribe…</span>';toast('Result cleared')">Clear</button>
+                  <button class="btn btn-secondary btn-sm" onclick="toast('Copying transcription to clipboard…')">Copy Result</button>
+                  <button class="btn btn-secondary btn-sm" onclick="toast('Downloading result as .txt…')">Download</button>
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-hd"><div class="card-title">ASR Config</div></div>
+              <div class="card-body">
+                <div class="form-row">
+                  <div class="form-group"><label class="form-label">Beam Width</label><input class="form-input" type="number" value="1"/></div>
+                  <div class="form-group"><label class="form-label">Language</label><select class="form-select"><option>en</option><option>es</option><option>de</option><option>fr</option></select></div>
+                </div>
+                <div class="toggle-row"><div><div class="toggle-label">Punctuation & Capitalization</div></div><label class="toggle"><input type="checkbox" checked onchange="toast('Punctuation: '+(this.checked?'ON':'OFF'))"/><div class="toggle-slider"></div></label></div>
+                <div class="toggle-row"><div><div class="toggle-label">Word-level Timestamps</div></div><label class="toggle"><input type="checkbox" onchange="toast('Timestamps: '+(this.checked?'ON':'OFF'))"/><div class="toggle-slider"></div></label></div>
+                <div class="toggle-row"><div><div class="toggle-label">Speaker Diarization</div></div><label class="toggle"><input type="checkbox" onchange="toast('Diarization: '+(this.checked?'ON':'OFF'))"/><div class="toggle-slider"></div></label></div>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="card" style="margin-bottom:14px">
+              <div class="card-hd"><div class="card-title">TTS — Speech Synthesis</div><div class="card-actions"><select class="form-select" style="width:160px;padding:4px 10px;font-size:12px"><option>fastpitch-hifigan</option></select></div></div>
+              <div class="card-body">
+                <div class="form-group"><label class="form-label">Input Text</label><textarea class="form-input" style="height:80px;resize:vertical" id="tts-text" placeholder="Enter text to synthesize…">Hello, this is NVIDIA NeMo text-to-speech synthesis.</textarea></div>
+                <div class="form-row">
+                  <div class="form-group"><label class="form-label">Speed</label><div class="form-range-row"><input class="form-range" type="range" min="50" max="200" value="100" oninput="document.getElementById('tts-spd').textContent=this.value+'%'"/><span class="form-range-val" id="tts-spd">100%</span></div></div>
+                  <div class="form-group"><label class="form-label">Pitch</label><div class="form-range-row"><input class="form-range" type="range" min="50" max="200" value="100" oninput="document.getElementById('tts-pit').textContent=this.value+'%'"/><span class="form-range-val" id="tts-pit">100%</span></div></div>
+                </div>
+                <div style="display:flex;gap:9px;margin-top:4px">
+                  <button class="btn btn-primary btn-sm" onclick="simulateTTS()">▶ Synthesize</button>
+                  <button class="btn btn-secondary btn-sm" onclick="toast('Downloading audio file…')">Download .wav</button>
+                </div>
+                <div id="tts-result" style="margin-top:12px;display:none">
+                  <div style="background:#060606;border:1px solid var(--border);border-radius:var(--rsm);padding:12px 16px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--g)">✓ Synthesis complete · 1.8s · 44.1kHz stereo</div>
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-hd"><div class="card-title">API Endpoint</div><button class="btn btn-ghost btn-xs" onclick="toast('API docs opened in new tab…')">Docs ↗</button></div>
+              <div class="card-body">
+                <div style="background:#060606;border:1px solid var(--border);border-radius:var(--rsm);padding:14px;font-family:'JetBrains Mono',monospace;font-size:11px;color:#bbb;line-height:1.9">
+                  <span style="color:var(--t3)">POST</span> <span style="color:var(--g)">http://localhost:8000/asr/transcribe</span><br/>
+                  <span style="color:var(--t3)">POST</span> <span style="color:var(--g)">http://localhost:8000/tts/synthesize</span><br/>
+                  <span style="color:var(--t3)">GET &nbsp;</span> <span style="color:var(--g)">http://localhost:8000/health</span><br/>
+                  <span style="color:var(--t3)">GET &nbsp;</span> <span style="color:var(--g)">http://localhost:8000/models</span>
+                </div>
+                <div style="display:flex;gap:8px;margin-top:12px">
+                  <button class="btn btn-secondary btn-sm" onclick="toast('Health check: 200 OK')">Health Check</button>
+                  <button class="btn btn-secondary btn-sm" onclick="toast('Restarting inference server…')">Restart Server</button>
+                  <button class="btn btn-primary btn-sm" onclick="toast('Riva export started…')">Deploy to Riva</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div><!-- end inference -->
+
+      <!-- ── VIEW: EVALUATE ── -->
+      <div class="d-view" id="view-evaluate">
+        <div class="d-phdr">
+          <div><div class="d-ptitle">Evaluate</div><div class="d-pdesc">Benchmark ASR/TTS models against standard datasets.</div></div>
+          <div class="d-pactions"><button class="btn btn-secondary btn-sm" onclick="toast('Exporting evaluation report…')">Export Report</button><button class="btn btn-primary btn-sm" onclick="runEval()">▶ Run Eval</button></div>
+        </div>
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-hd"><div class="card-title">Evaluation Config</div></div>
+          <div class="card-body">
+            <div class="form-row">
+              <div class="form-group"><label class="form-label">Model</label><select class="form-select" onchange="toast('Model selected: '+this.value)"><option>parakeet-tdt-1.1b</option><option>canary-1b</option><option>parakeet-rnnt-1.1b</option></select></div>
+              <div class="form-group"><label class="form-label">Dataset</label><select class="form-select"><option>LibriSpeech test-clean</option><option>LibriSpeech test-other</option><option>CommonVoice en</option><option>Custom Manifest</option></select></div>
+              <div class="form-group"><label class="form-label">Batch Size</label><input class="form-input" type="number" value="32"/></div>
+              <div class="form-group"><label class="form-label">Beam Width</label><input class="form-input" type="number" value="1"/></div>
+            </div>
+          </div>
+        </div>
+        <div class="metric-row">
+          <div class="metric"><div class="metric-val" id="m-wer">2.1%</div><div class="metric-label">WER</div><div class="metric-delta" style="color:var(--g)">▼ best</div></div>
+          <div class="metric"><div class="metric-val" id="m-cer">0.8%</div><div class="metric-label">CER</div><div class="metric-delta" style="color:var(--g)">▼ best</div></div>
+          <div class="metric"><div class="metric-val" id="m-rtfx">6,000×</div><div class="metric-label">RTFx</div><div class="metric-delta" style="color:var(--g)">▲ peak</div></div>
+          <div class="metric"><div class="metric-val" id="m-lat">18ms</div><div class="metric-label">P50 Latency</div><div class="metric-delta" style="color:var(--yellow)">nominal</div></div>
+        </div>
+        <div class="g2">
+          <div class="card">
+            <div class="card-hd"><div class="card-title">WER by Dataset</div></div>
+            <div class="card-body">
+              <div style="display:flex;flex-direction:column;gap:12px">
+                <div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px"><span style="color:var(--t2)">LibriSpeech test-clean</span><span style="font-family:'JetBrains Mono',monospace;color:var(--g)">1.9%</span></div><div class="mtrack" style="height:6px;background:var(--bg4)"><div class="mfill g" style="width:19%"></div></div></div>
+                <div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px"><span style="color:var(--t2)">LibriSpeech test-other</span><span style="font-family:'JetBrains Mono',monospace;color:var(--yellow)">4.1%</span></div><div class="mtrack" style="height:6px;background:var(--bg4)"><div class="mfill y" style="width:41%"></div></div></div>
+                <div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px"><span style="color:var(--t2)">CommonVoice en</span><span style="font-family:'JetBrains Mono',monospace;color:var(--blue)">7.3%</span></div><div class="mtrack" style="height:6px;background:var(--bg4)"><div class="mfill b" style="width:73%"></div></div></div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-hd"><div class="card-title">Model Comparison</div><button class="btn btn-ghost btn-xs" onclick="toast('Exporting comparison table…')">Export</button></div>
+            <table class="dtable">
+              <thead><tr><th>Model</th><th>WER</th><th>RTFx</th></tr></thead>
+              <tbody>
+                <tr><td style="font-family:'JetBrains Mono',monospace;font-size:12px">parakeet-tdt</td><td style="color:var(--g);font-family:'JetBrains Mono',monospace;font-size:12px">1.9%</td><td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--g)">6,000×</td></tr>
+                <tr><td style="font-family:'JetBrains Mono',monospace;font-size:12px">parakeet-rnnt</td><td style="color:var(--blue);font-family:'JetBrains Mono',monospace;font-size:12px">2.1%</td><td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--blue)">2,000×</td></tr>
+                <tr><td style="font-family:'JetBrains Mono',monospace;font-size:12px">canary-1b</td><td style="color:var(--yellow);font-family:'JetBrains Mono',monospace;font-size:12px">3.8%</td><td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--yellow)">2,100×</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div><!-- end evaluate -->
+
+      <!-- ── VIEW: CHECKPOINTS ── -->
+      <div class="d-view" id="view-checkpoints">
+        <div class="d-phdr">
+          <div><div class="d-ptitle">Checkpoints</div><div class="d-pdesc">Manage saved model checkpoints and pull from NGC.</div></div>
+          <div class="d-pactions"><button class="btn btn-secondary btn-sm" onclick="openModal('modal-checkpoint')">⬇ Pull from NGC</button><button class="btn btn-primary btn-sm" onclick="toast('Saving current model state…')">Save Current</button></div>
+        </div>
+        <div>
+          <div class="ckpt-card"><div><div class="ckpt-name">parakeet-tdt-1.1b_step48200.ckpt</div><div class="ckpt-meta">finetune-v2 · step 48,200 · WER 2.8% · 2.1 GB · saved 2h ago</div></div><div class="ckpt-actions"><button class="btn btn-secondary btn-xs" onclick="toast('Loading checkpoint…')">Load</button><button class="btn btn-secondary btn-xs" onclick="openModal('modal-export')">Export</button><button class="btn btn-danger btn-xs" onclick="toast('Checkpoint deleted')">Delete</button></div></div>
+          <div class="ckpt-card"><div><div class="ckpt-name">parakeet-tdt-1.1b_step24100.ckpt</div><div class="ckpt-meta">finetune-v2 · step 24,100 · WER 3.4% · 2.1 GB · saved 6h ago</div></div><div class="ckpt-actions"><button class="btn btn-secondary btn-xs" onclick="toast('Loading checkpoint…')">Load</button><button class="btn btn-secondary btn-xs" onclick="openModal('modal-export')">Export</button><button class="btn btn-danger btn-xs" onclick="toast('Checkpoint deleted')">Delete</button></div></div>
+          <div class="ckpt-card"><div><div class="ckpt-name">canary-1b_pretrained_v2.7.nemo</div><div class="ckpt-meta">NGC · nvidia/nemo:canary-1b · v2.7.0 · 4.3 GB · official release</div></div><div class="ckpt-actions"><button class="btn btn-secondary btn-xs" onclick="toast('Loading canary checkpoint…')">Load</button><button class="btn btn-secondary btn-xs" onclick="openModal('modal-export')">Export</button><button class="btn btn-ghost btn-xs" onclick="toast('This is an official NGC checkpoint')">NGC</button></div></div>
+          <div class="ckpt-card"><div><div class="ckpt-name">fastpitch-hifigan_v2.7.nemo</div><div class="ckpt-meta">NGC · nvidia/nemo:fastpitch-hifigan · v2.7.0 · 0.9 GB · official release</div></div><div class="ckpt-actions"><button class="btn btn-secondary btn-xs" onclick="toast('Loading TTS checkpoint…')">Load</button><button class="btn btn-secondary btn-xs" onclick="openModal('modal-export')">Export</button><button class="btn btn-ghost btn-xs" onclick="toast('This is an official NGC checkpoint')">NGC</button></div></div>
+        </div>
+        <div class="action-bar" style="margin-top:12px;background:transparent;padding:0">
+          <button class="btn btn-secondary btn-sm" onclick="toast('Comparing selected checkpoints…')">Compare Selected</button>
+          <button class="btn btn-secondary btn-sm" onclick="toast('Running checkpoint benchmark…')">Benchmark</button>
+          <button class="btn btn-danger btn-sm" onclick="toast('Clearing old checkpoints…')">Clear Old</button>
+        </div>
+      </div><!-- end checkpoints -->
+
+      <!-- ── VIEW: SETTINGS ── -->
+      <div class="d-view" id="view-settings">
+        <div class="d-phdr">
+          <div><div class="d-ptitle">Settings</div><div class="d-pdesc">Configure NeMo Framework runtime, logging, and infrastructure.</div></div>
+          <div class="d-pactions"><button class="btn btn-secondary btn-sm" onclick="toast('Settings reset to defaults')">Reset Defaults</button><button class="btn btn-primary btn-sm" onclick="toast('Settings saved successfully!')">Save Changes</button></div>
+        </div>
+        <div class="settings-section">
+          <div class="settings-section-title">Runtime</div>
+          <div class="settings-body">
+            <div class="toggle-row"><div><div class="toggle-label">FP8 Training</div><div class="toggle-desc">Use FP8 precision on Hopper/Blackwell GPUs for faster training</div></div><label class="toggle"><input type="checkbox" checked onchange="toast('FP8: '+(this.checked?'enabled':'disabled'))"/><div class="toggle-slider"></div></label></div>
+            <div class="toggle-row"><div><div class="toggle-label">Flash Attention</div><div class="toggle-desc">Enable Flash Attention v2 for memory-efficient attention</div></div><label class="toggle"><input type="checkbox" checked onchange="toast('Flash Attention: '+(this.checked?'enabled':'disabled'))"/><div class="toggle-slider"></div></label></div>
+            <div class="toggle-row"><div><div class="toggle-label">Gradient Checkpointing</div><div class="toggle-desc">Trade compute for memory during backpropagation</div></div><label class="toggle"><input type="checkbox" onchange="toast('Gradient checkpointing: '+(this.checked?'enabled':'disabled'))"/><div class="toggle-slider"></div></label></div>
+            <div class="toggle-row"><div><div class="toggle-label">torch.compile()</div><div class="toggle-desc">Enable PyTorch 2.x compiler for inference speedup</div></div><label class="toggle"><input type="checkbox" onchange="toast('torch.compile: '+(this.checked?'enabled':'disabled'))"/><div class="toggle-slider"></div></label></div>
+          </div>
+        </div>
+        <div class="settings-section">
+          <div class="settings-section-title">Logging & Monitoring</div>
+          <div class="settings-body">
+            <div class="toggle-row"><div><div class="toggle-label">Weights & Biases (W&B)</div><div class="toggle-desc">Log training metrics to W&B dashboard</div></div><label class="toggle"><input type="checkbox" checked onchange="toast('W&B: '+(this.checked?'enabled':'disabled'))"/><div class="toggle-slider"></div></label></div>
+            <div class="toggle-row"><div><div class="toggle-label">TensorBoard</div><div class="toggle-desc">Enable local TensorBoard logging</div></div><label class="toggle"><input type="checkbox" onchange="toast('TensorBoard: '+(this.checked?'enabled':'disabled'))"/><div class="toggle-slider"></div></label></div>
+            <div class="toggle-row"><div><div class="toggle-label">NeMo-Run Scheduler</div><div class="toggle-desc">Enable background experiment scheduler</div></div><label class="toggle"><input type="checkbox" checked onchange="toast('Scheduler: '+(this.checked?'enabled':'disabled'))"/><div class="toggle-slider"></div></label></div>
+          </div>
+        </div>
+        <div class="settings-section">
+          <div class="settings-section-title">NGC & API Keys</div>
+          <div class="settings-body" style="padding-top:14px;padding-bottom:14px">
+            <div class="form-group"><label class="form-label">NGC API Key</label><input class="form-input" type="password" value="••••••••••••••••" placeholder="nvapi-…"/></div>
+            <div class="form-group"><label class="form-label">HuggingFace Token</label><input class="form-input" type="password" value="••••••••••••••••" placeholder="hf_…"/></div>
+            <div class="form-group"><label class="form-label">W&B API Key</label><input class="form-input" type="password" placeholder="Enter W&B key…"/></div>
+            <button class="btn btn-secondary btn-sm" onclick="toast('API keys verified successfully!')">Verify Keys</button>
+          </div>
+        </div>
+        <div class="settings-section">
+          <div class="settings-section-title">Storage Paths</div>
+          <div class="settings-body" style="padding-top:14px;padding-bottom:14px">
+            <div class="form-group"><label class="form-label">Checkpoint Directory</label><input class="form-input" type="text" value="/checkpoints"/></div>
+            <div class="form-group"><label class="form-label">Dataset Root</label><input class="form-input" type="text" value="/data"/></div>
+            <div class="form-group"><label class="form-label">Export Directory</label><input class="form-input" type="text" value="/exports"/></div>
+          </div>
+        </div>
+      </div><!-- end settings -->
+
+    </main>
+  </div>
+</div><!-- end dashboard -->
+
+<script>
+// ══ TOAST ══
+function toast(msg, dur=2600) {
+  const t=document.getElementById('toast');
+  document.getElementById('toast-msg').textContent=msg;
+  t.classList.add('show');
+  clearTimeout(t._t);
+  t._t=setTimeout(()=>t.classList.remove('show'),dur);
+}
+
+// ══ MODAL ══
+function openModal(id){ document.getElementById(id).classList.add('open'); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-backdrop').forEach(m=>{
+  m.addEventListener('click',e=>{ if(e.target===m) m.classList.remove('open'); });
+});
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') document.querySelectorAll('.modal-backdrop.open').forEach(m=>m.classList.remove('open')); });
+
+// ══ LAUNCH OVERLAY ══
+const ovSteps=[
+  [12,'Checking CUDA runtime…'],
+  [28,'Loading nemo.collections.asr…'],
+  [46,'Initializing 4× H100 GPU pool…'],
+  [62,'Mounting pretrained checkpoints…'],
+  [78,'Starting inference endpoints…'],
+  [91,'Running health checks…'],
+  [100,'All systems nominal. Welcome!'],
+];
+function launchDashboard(){
+  const ov=document.getElementById('overlay');
+  const bar=document.getElementById('ov-bar');
+  const st=document.getElementById('ov-status');
+  ov.classList.add('on');
+  let i=0;
+  function step(){
+    if(i>=ovSteps.length){
+      document.getElementById('page-dashboard').classList.add('on');
+      document.body.style.overflow='hidden';
+      initDashboard();
+      setTimeout(()=>{ov.classList.remove('on');bar.style.width='0%';},400);
+      return;
+    }
+    const [pct,msg]=ovSteps[i++];
+    bar.style.width=pct+'%'; st.textContent=msg;
+    setTimeout(step,380);
+  }
+  setTimeout(step,80);
+}
+function closeDashboard(){
+  document.getElementById('page-dashboard').classList.remove('on');
+  document.body.style.overflow='';
+  toast('Returned to NeMo Hub');
+}
+
+// ══ DASHBOARD INIT ══
+let dashInit=false;
+function initDashboard(){
+  if(dashInit)return; dashInit=true;
+
+  // Clock
+  (function tick(){
+    const d=new Date(),t=d.toTimeString().slice(0,8);
+    const el=document.getElementById('d-clock');
+    if(el)el.innerHTML=`<span class="d-clock-time">${t}</span> · Mar 11, 2026`;
+    setTimeout(tick,1000);
+  })();
+
+  // Chart
+  const data=[38,52,60,45,70,65,80,74,88,62,90,85,78,92,70,68,85,95,88,76,90,82,78,85];
+  const xlabs=['00:00','','','','06:00','','','','12:00','','','','16:00','','','','18:00','','','','21:00','','','NOW'];
+  const bc=document.getElementById('d-chart');
+  const xl=document.getElementById('d-xlabel');
+  if(bc&&xl){
+    const mx=Math.max(...data);
+    data.forEach((v,i)=>{
+      const col=document.createElement('div');col.className='bar-col';
+      const bar=document.createElement('div');bar.className='bar-fill';
+      bar.style.height='0%';bar.title=v+'k tok/s';
+      col.appendChild(bar);bc.appendChild(col);
+      setTimeout(()=>{bar.style.height=(v/mx*100)+'%';},100+i*20);
+    });
+    data.forEach((_,i)=>{
+      const l=document.createElement('div');l.className='chart-xlabel';
+      l.textContent=xlabs[i]||'';xl.appendChild(l);
+    });
+  }
+
+  // Terminal
+  const to=document.getElementById('term-out');
+  let autoS=true;
+  const initLogs=[
+    ['ok','NeMo Framework v2.7.0 initialized'],
+    ['info','Loading nemo.collections.asr …'],
+    ['ok','parakeet-tdt-1.1b · RTFx=6,000 · online'],
+    ['ok','canary-1b · multilingual ASR · online'],
+    ['ok','fastpitch-hifigan · TTS · online'],
+    ['warn','cosmos-tokenizer: low VRAM, on standby'],
+    ['info','GPU:0 84%  |  57/80 GB VRAM  |  72°C'],
+    ['ok','Riva gRPC endpoint :50051 · active'],
+    ['info','NeMo-Run scheduler: standby'],
+    ['ok','All health checks passed · system nominal'],
+  ];
+  const liveLogs=[
+    ['info','ASR req · audio=12.4s'],
+    ['ok','Transcription done · WER=2.1%'],
+    ['info','TTS req · 148 chars · en'],
+    ['ok','Audio synth · latency=1.2s'],
+    ['info','GPU:2 temp spike 76°C'],
+    ['warn','Canary queue depth > 10'],
+    ['ok','Checkpoint step_48200 saved'],
+    ['info','NeMo-Run: new experiment queued'],
+    ['ok','LoRA adapter loaded · Δ=18M params'],
+    ['info','Dataset shuffle · 2.4M utterances'],
+  ];
+  function ts(){const d=new Date();return[d.getHours(),d.getMinutes(),d.getSeconds()].map(n=>String(n).padStart(2,'0')).join(':');}
+  window.addLog=function(type,msg){
+    const map={ok:'t-ok',warn:'t-warn',err:'t-err',info:'t-info',cmd:'t-cmd'};
+    const pfx={ok:' OK ',warn:'WARN',err:'ERR ',info:'INFO',cmd:'CMD '};
+    const line=document.createElement('div');
+    line.innerHTML=`<span class="t-ts">${ts()}</span><span class="${map[type]||'t-info'}">[${pfx[type]||'INFO'}]</span>  ${msg}`;
+    to.appendChild(line);
+    if(autoS)to.scrollTop=to.scrollHeight;
+  };
+  initLogs.forEach(([t,m],i)=>setTimeout(()=>addLog(t,m),200+i*160));
+  let li=0;
+  setInterval(()=>{const[t,m]=liveLogs[li%liveLogs.length];addLog(t,m);li++;},3400);
+
+  // GPU jitter
+  const gpus=[[0,84],[1,76],[2,92],[3,58]];
+  setInterval(()=>{
+    gpus.forEach(([i,base])=>{
+      const u=Math.max(50,Math.min(99,base+(Math.random()-.5)*10));
+      const b=document.getElementById(`g${i}u`),v=document.getElementById(`g${i}v`);
+      if(b)b.style.width=u.toFixed(0)+'%';
+      if(v)v.textContent=u.toFixed(0)+'%';
+    });
+    // KPI avg
+    const avg=Math.round(gpus.reduce((_,__)=>_+Math.max(50,Math.min(99,__[1]+(Math.random()-.5)*10)),0)/gpus.length);
+    const kpi=document.getElementById('kpi-gpu');
+    if(kpi)kpi.innerHTML=`${avg}<span class="kpi-unit">%</span>`;
+  },2200);
+}
+
+// ══ VIEW SWITCHING ══
+function showView(id, btn){
+  document.querySelectorAll('.d-view').forEach(v=>v.classList.remove('active'));
+  const el=document.getElementById('view-'+id);
+  if(el)el.classList.add('active');
+  document.querySelectorAll('.dnav-link').forEach(b=>b.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+  else{
+    const map={overview:0,finetune:1,inference:2,evaluate:3,checkpoints:4,settings:5};
+    const links=document.querySelectorAll('.dnav-link');
+    if(links[map[id]])links[map[id]].classList.add('active');
+  }
+}
+function sidebarActive(el){
+  document.querySelectorAll('.si').forEach(s=>s.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ══ TERMINAL ══
+function clearLog(){document.getElementById('term-out').innerHTML='';addLog('ok','Log cleared');}
+function toggleAuto(){
+  const btn=document.getElementById('auto-btn');
+  const out=document.getElementById('term-out');
+  const on=btn.classList.toggle('active');
+  btn.textContent=on?'Auto ▼':'Manual';
+}
+function handleCmd(e){
+  if(e.key!=='Enter')return;
+  const inp=document.getElementById('term-in');
+  const cmd=inp.value.trim().toLowerCase();
+  if(!cmd)return;
+  addLog('cmd','$ '+cmd);
+  const cmds={
+    'help':['info','Commands: status | gpu | list-models | version | load <model> | stop <model> | eval | clear'],
+    'status':['ok','NeMo v2.7.0 · 4×H100 · 22 models · system nominal'],
+    'version':['ok','NeMo 2.7.0 · PyTorch 2.6 · CUDA 12.3 · Python 3.12'],
+    'gpu':['info','GPU:0 84% · GPU:1 76% · GPU:2 92% · GPU:3 58%'],
+    'list-models':['info','parakeet-tdt-1.1b [online] · canary-1b [online] · fastpitch-hifigan [online] · cosmos-tokenizer [standby]'],
+    'eval':['info','Starting evaluation on LibriSpeech test-clean…'],
+    'clear':null,
+    'stop all':['warn','Stopping all model services…'],
+    'restart':['ok','Restarting NeMo runtime…'],
+  };
+  if(cmd==='clear')clearLog();
+  else if(cmds[cmd])setTimeout(()=>addLog(cmds[cmd][0],cmds[cmd][1]),80);
+  else setTimeout(()=>addLog('err',`command not found: ${cmd} — try 'help'`),80);
+  inp.value='';
+}
+
+// ══ CHART TAB ══
+function tabSwitch(el){
+  el.closest('.card-actions').querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  toast('Switching to '+el.textContent+' view…');
+}
+
+// ══ LANDING FILTER ══
+function filterModels(btn, cat){
+  document.querySelectorAll('.ftab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('#landing-model-grid .mc').forEach(card=>{
+    card.style.display=(cat==='all'||card.dataset.cat===cat)?'':'none';
+  });
+}
+
+// ══ MODAL ACTIONS ══
+function startRun(){
+  const name=document.getElementById('run-name').value||'unnamed-run';
+  closeModal('modal-train');
+  toast(`Training run "${name}" queued successfully!`);
+  setTimeout(()=>addLog('ok',`New training run: ${name} · queued`),600);
+}
+function loadModel(){
+  closeModal('modal-load');
+  toast('Model loading… this may take a moment');
+  setTimeout(()=>addLog('info','Loading model from NGC registry…'),400);
+  setTimeout(()=>addLog('ok','Model loaded and ready'),2200);
+}
+function exportModel(){
+  closeModal('modal-export');
+  toast('Export started — check /exports directory');
+  setTimeout(()=>addLog('info','Exporting model to ONNX…'),400);
+  setTimeout(()=>addLog('ok','Export complete: /exports/model.onnx'),2400);
+}
+function pullCheckpoint(){
+  closeModal('modal-checkpoint');
+  toast('Pulling checkpoint from NGC…');
+  setTimeout(()=>addLog('info','Downloading checkpoint from NGC…'),400);
+  setTimeout(()=>addLog('ok','Checkpoint saved to /checkpoints/'),2600);
+}
+
+// ══ INFERENCE ACTIONS ══
+const asrSamples=[
+  'Hello, this is a demonstration of NVIDIA NeMo automatic speech recognition.',
+  'The Parakeet-TDT model achieves a word error rate of just 1.9% on LibriSpeech.',
+  'NeMo Framework supports multilingual transcription with the Canary model.',
+];
+function simulateTranscribe(){
+  const r=document.getElementById('asr-result');
+  r.innerHTML='<span style="color:var(--t3);font-family:JetBrains Mono,monospace;font-size:11px">Transcribing…</span>';
+  const model=document.getElementById('asr-model-sel').value;
+  setTimeout(()=>{
+    const txt=asrSamples[Math.floor(Math.random()*asrSamples.length)];
+    r.innerHTML=`<span style="color:var(--text)">"${txt}"</span><br/><span style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--t3);margin-top:6px;display:block">Model: ${model} · WER: ${(1.8+Math.random()*0.8).toFixed(1)}% · RTFx: ${Math.floor(5800+Math.random()*400)}</span>`;
+    toast('Transcription complete!');
+  },1400);
+}
+function simulateTTS(){
+  const r=document.getElementById('tts-result');
+  r.style.display='none';
+  toast('Synthesizing speech…');
+  setTimeout(()=>{r.style.display='block';toast('Synthesis complete — audio ready');},1800);
+}
+
+// ══ EVAL ══
+function runEval(){
+  toast('Running evaluation on LibriSpeech test-clean…');
+  const m={wer:'m-wer',cer:'m-cer',rtfx:'m-rtfx',lat:'m-lat'};
+  setTimeout(()=>{
+    document.getElementById('m-wer').textContent=(1.8+Math.random()*0.5).toFixed(1)+'%';
+    document.getElementById('m-cer').textContent=(0.6+Math.random()*0.4).toFixed(1)+'%';
+    document.getElementById('m-rtfx').textContent=Math.floor(5700+Math.random()*500)+'×';
+    document.getElementById('m-lat').textContent=Math.floor(16+Math.random()*6)+'ms';
+    toast('Evaluation complete!');
+    addLog('ok','Eval done · WER='+document.getElementById('m-wer').textContent);
+  },2200);
+}
+</script>
+</body>
+</html>

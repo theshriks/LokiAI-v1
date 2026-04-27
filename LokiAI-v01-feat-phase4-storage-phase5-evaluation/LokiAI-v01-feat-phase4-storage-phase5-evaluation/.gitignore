@@ -1,0 +1,14 @@
+.venv/
+.venv-vllm-live/
+.pytest_cache/
+__pycache__/
+*.pyc
+.env
+.env.*
+.DS_Store
+*.egg-info/
+uploads/
+checkpoints/
+.tmp_uploads*/
+.tmp_debug_*/
+.tmp_ws_*/
